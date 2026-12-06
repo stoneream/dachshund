@@ -129,7 +129,7 @@ object Dependencies {
   )
 
   lazy val pureconfig: Seq[ModuleID] = Seq(
-    "com.github.pureconfig" %% "pureconfig-core" % "0.17.11"
+    "com.github.pureconfig" %% "pureconfig-core" % "0.17.12"
   )
 
   lazy val zioVersion = "2.1.27"
