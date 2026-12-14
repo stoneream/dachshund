@@ -25,3 +25,4 @@ iskw-boiler-backend/
 .metals
 metals.sbt
 .lycheecache
+.claude/settings.local.json
