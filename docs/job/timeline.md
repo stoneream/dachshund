@@ -6,7 +6,7 @@ title: ジョブのタイムライン
 
 新着リリースがユーザーの playlist に追加されるまでに、どのジョブがどの順番で、どれくらいの間隔で動くかをまとめる。
 各ジョブの処理内容は個別のドキュメント、共通の実行方式は [README](README.md) を参照する。
-間隔と件数は `daemon/src/main/resources/application.conf` の既定値である。
+図中の間隔は `daemon/src/main/resources/application.conf` の既定値である。
 
 ## 流れ
 
@@ -42,20 +42,6 @@ flowchart TD
 1 日は日本時間 0:00 に始まり、フォロー中アーティストとリリースの同期はそれぞれ 1 日 1 回行われる。
 すでにフォローしているアーティストのリリースは、0:00 以降に 1 分間隔のループを順に経て playlist に追加される。
 新しくフォローしたアーティストは 1 時間間隔の `followed-artists-sync` を経由するため、取り込まれるまでに時間がかかる。
-
-## ジョブ一覧
-
-| ジョブ | 間隔 | 1 回の処理量 |
-| --- | --- | --- |
-| `followed-artists-sync-queue` | 1m | 全ユーザー |
-| `followed-artists-sync` | 1h | 25 ユーザー |
-| `artist-release-sync-queue` | 1m | 全アーティスト |
-| `artist-releases-sync` | 1m | 50 アーティスト（各 1 ページ・10 件） |
-| `user-new-release-events-sync` | 1m | 500 件 |
-| `user-new-release-notification-delivery-queue` | 1m | 25 件 |
-| `spotify-access-token-refresh` | 30m | 50 件 |
-
-`spotify-access-token-refresh` は上の流れとは独立して動き、順番に影響しない。
 
 ## 補足
 
