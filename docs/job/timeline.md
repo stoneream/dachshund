@@ -21,7 +21,7 @@ flowchart LR
 
 各ジョブは他のジョブを直接呼び出さない。
 前段のジョブが DB に書き込んだデータを、後段のジョブが自分の次回実行時に取得する。
-そのため、データが後段のジョブに渡るたびに、最大で後段のジョブの実行間隔（図中の `↻`）分の待ちが生じる。
+そのため、データが後段のジョブへ渡るたびに、最大で後段のジョブの実行間隔（図中の `↻`）分の待ちが生じる。
 
 ```mermaid
 flowchart TD
@@ -45,12 +45,13 @@ flowchart TD
 `followed-artists-sync-queue` と `artist-release-sync-queue` は、日本時間 0:00 に日付が変わると当日分のキューを作成する。
 そのため、フォロー中アーティストの同期とアーティストのリリースの同期は、それぞれ 1 日 1 回行われる。
 
-ユーザーがすでにフォローしているアーティストについては、`artist-release-sync-queue` から `user-new-release-notification-delivery-queue` までの 1 分間隔の 4 つのジョブが、0:00 以降に順にリリースを取得して playlist に追加する。
+ユーザーがすでにフォローしているアーティストについては、`artist-release-sync-queue` から `user-new-release-notification-delivery-queue` までの 4 つのジョブが、リリースを取得して playlist に追加する。
+これらのジョブは 1 分間隔で実行され、0:00 以降に順に処理を進める。
 
 ユーザーが新しくフォローしたアーティストについては、1 時間間隔の `followed-artists-sync` がフォローを取り込んだあとで、後続のジョブがリリースを取得する。
 そのため、すでにフォローしているアーティストより、リリースが playlist に追加されるまでに時間がかかる。
 
 ## 補足
 
-`followed-artists-sync`、`artist-releases-sync`、`user-new-release-notification-delivery-queue` は、Spotify API が rate limit を返した場合、その回の実行で取得したキューのうち未処理のキューを処理せず、次回以降の実行に回す。
+Spotify API が rate limit を返した場合、`followed-artists-sync`、`artist-releases-sync`、`user-new-release-notification-delivery-queue` は未処理のキューを次回以降の実行に回す。
 詳細は [Spotify Web API のリクエスト制御](<../blog/Spotify Web API のリクエスト制御.md>) を参照する。

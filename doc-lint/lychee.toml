@@ -1,0 +1,21 @@
+# lychee の設定(`mise doc-link-check` から、リポジトリのルートで使う)
+
+# Markdown だけを確認する(Twirl テンプレートなどの HTML は対象外)
+extensions = ["md"]
+
+# 対象外にするパス(正規表現)。.gitignore の対象と隠しディレクトリ(.agents など)は lychee の既定で除外される
+# tbls の生成物は確認しない
+exclude_path = ["tbls/schema"]
+
+# ローカル環境の URL は確認しない
+exclude = ['^https?://(localhost|127\.0\.0\.1)']
+
+# 見出しへのリンク(#...)も確認する
+include_fragments = "anchor-only"
+
+# 結果を .lycheecache に保存し、1 日以内に確認した URL は再確認しない
+cache = true
+max_cache_age = "1d"
+
+# GitHub などのレート制限(429)はリンク切れとみなさない
+accept = ["200..=299", "429"]

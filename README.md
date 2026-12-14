@@ -2,11 +2,11 @@
 
 ## 概要
 
-Dachshund は、Spotify でフォローしているアーティストの新着リリース情報をWebで閲覧できます。
+Dachshund は、Spotify でフォローしているアーティストの新着リリース情報を Web で閲覧するためのアプリケーションである。
 
 <img width="50%" alt="image" src="https://github.com/user-attachments/assets/28380438-228b-4e29-adb9-ad82be68efe7" />
 
-その他の機能としては以下のとおりです。
+その他の機能は以下のとおり。
 
 - 新着リリースをプレイリストに自動的に追加する
 - ジョブの処理状態を確認できる

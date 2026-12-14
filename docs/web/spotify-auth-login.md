@@ -14,4 +14,4 @@ Spotify の認可画面へ redirect する。
 
 ## 補足
 
-この処理は、Spotify callback で state を検証し、認可リクエストの再利用を防ぐための準備を行う。
+この処理は、Spotify callback で state を検証し、認可リクエストの再利用を防ぐための準備をする。

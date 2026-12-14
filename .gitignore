@@ -24,3 +24,4 @@ iskw-boiler-backend/
 .bloop
 .metals
 metals.sbt
+.lycheecache
