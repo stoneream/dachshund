@@ -10,40 +10,47 @@ title: ジョブのタイムライン
 
 ## 流れ
 
-各ジョブは、処理対象を DB から拾って処理し、決まった間隔だけ待つ、というループを繰り返している。
+各ジョブは、DB から処理対象を取得して処理し、設定された間隔だけ待つ、というループを繰り返す。
 
 ```mermaid
 flowchart LR
-    boot([daemon 起動]) --> run["処理対象を DB から拾って処理"]
-    run --> wait["間隔だけ待つ"]
+    boot([daemon 起動]) --> run["ジョブが DB から処理対象を取得して処理する"]
+    run --> wait["ジョブが設定された間隔だけ待つ"]
     wait --> run
 ```
 
-ジョブ同士は直接呼び合わず、前のジョブが DB に残した結果を次のジョブが自分のループで拾う。
-そのため、結果が次のジョブに渡るたびに、最大で次のジョブの間隔（`↻`）分の待ちが生じる。
+各ジョブは他のジョブを直接呼び出さない。
+前段のジョブが DB に書き込んだデータを、後段のジョブが自分の次回実行時に取得する。
+そのため、データが後段のジョブに渡るたびに、最大で後段のジョブの実行間隔（図中の `↻`）分の待ちが生じる。
 
 ```mermaid
 flowchart TD
     day([日本時間 0:00 に日付が変わる])
-    FQ["followed-artists-sync-queue<br/>フォロー同期を予約<br/>↻ 1m"]
-    FS["followed-artists-sync<br/>フォロー中アーティストを取得<br/>↻ 1h"]
-    AQ["artist-release-sync-queue<br/>リリース同期を予約<br/>↻ 1m"]
-    AS["artist-releases-sync<br/>リリースを取得<br/>↻ 1m"]
-    EV["user-new-release-events-sync<br/>新着リリースを判定<br/>↻ 1m"]
-    ND["user-new-release-notification-delivery-queue<br/>playlist に追加<br/>↻ 1m"]
+    FQ["followed-artists-sync-queue<br/>フォロー中アーティスト同期のキューを作成<br/>↻ 1m"]
+    FS["followed-artists-sync<br/>Spotify からフォロー中アーティストを取得<br/>↻ 1h"]
+    AQ["artist-release-sync-queue<br/>リリース同期のキューを作成<br/>↻ 1m"]
+    AS["artist-releases-sync<br/>Spotify からリリースを取得<br/>↻ 1m"]
+    EV["user-new-release-events-sync<br/>ユーザーごとの新着リリースを作成<br/>↻ 1m"]
+    ND["user-new-release-notification-delivery-queue<br/>新着リリースをユーザーの playlist に追加<br/>↻ 1m"]
 
-    day -.->|当日分| FQ
-    day -.->|当日分| AQ
-    FQ --> FS
-    FS -->|新しいフォロー| AQ
-    AQ --> AS --> EV --> ND
+    day -.->|当日分のキューを作成| FQ
+    day -.->|当日分のキューを作成| AQ
+    FQ -->|キュー| FS
+    FS -->|新しくフォローしたアーティスト| AQ
+    AQ -->|キュー| AS
+    AS -->|リリース| EV
+    EV -->|通知キュー| ND
 ```
 
-1 日は日本時間 0:00 に始まり、フォロー中アーティストとリリースの同期はそれぞれ 1 日 1 回行われる。
-すでにフォローしているアーティストのリリースは、0:00 以降に 1 分間隔のループを順に経て playlist に追加される。
-新しくフォローしたアーティストは 1 時間間隔の `followed-artists-sync` を経由するため、取り込まれるまでに時間がかかる。
+`followed-artists-sync-queue` と `artist-release-sync-queue` は、日本時間 0:00 に日付が変わると当日分のキューを作成する。
+そのため、フォロー中アーティストの同期とアーティストのリリースの同期は、それぞれ 1 日 1 回行われる。
+
+ユーザーがすでにフォローしているアーティストについては、`artist-release-sync-queue` から `user-new-release-notification-delivery-queue` までの 1 分間隔の 4 つのジョブが、0:00 以降に順にリリースを取得して playlist に追加する。
+
+ユーザーが新しくフォローしたアーティストについては、1 時間間隔の `followed-artists-sync` がフォローを取り込んだあとで、後続のジョブがリリースを取得する。
+そのため、すでにフォローしているアーティストより、リリースが playlist に追加されるまでに時間がかかる。
 
 ## 補足
 
-Spotify API が rate limit を返した場合、そのバッチの残りは延期される。
+`followed-artists-sync`、`artist-releases-sync`、`user-new-release-notification-delivery-queue` は、Spotify API が rate limit を返した場合、その回の実行で取得したキューのうち未処理のキューを処理せず、次回以降の実行に回す。
 詳細は [Spotify Web API のリクエスト制御](<../blog/Spotify Web API のリクエスト制御.md>) を参照する。
