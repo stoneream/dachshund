@@ -24,3 +24,5 @@ iskw-boiler-backend/
 .bloop
 .metals
 metals.sbt
+.lycheecache
+.claude/settings.local.json

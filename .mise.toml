@@ -9,6 +9,8 @@ gh = "2.92.0"
 direnv = "2.37.1"
 sbt = "1.12.3"
 coursier = "2.1.24"
+# Markdown のリンク切れチェック
+lychee = "0.24.2"
 
 [tasks.default]
 description = "利用可能な mise task を表示"
@@ -81,6 +83,7 @@ test -f "${MISE_PROJECT_ROOT}/db/flyway.conf" || cp "${MISE_PROJECT_ROOT}/db/fly
 mise run --skip-tools metals-mcp-install
 mise run --skip-tools gen-codex-config
 mise run --skip-tools front-install
+mise run --skip-tools doc-install
 mise run --skip-tools flyway-dev
 '''
 
@@ -176,6 +179,25 @@ run = "pnpm run format"
 description = "フロントエンドのフォーマットチェック"
 dir = "frontend"
 run = "pnpm run format:check"
+
+[tasks.doc-install]
+description = "ドキュメント lint の依存をインストール"
+dir = "doc-lint"
+run = "pnpm install --frozen-lockfile"
+
+[tasks.doc-lint]
+description = "Markdown を textlint でチェック(設定は doc-lint/.textlintrc.json)"
+dir = "doc-lint"
+run = "pnpm run lint"
+
+[tasks.doc-lint-fix]
+description = "Markdown の textlint の指摘のうち自動で直せるものを修正"
+dir = "doc-lint"
+run = "pnpm run lint:fix"
+
+[tasks.doc-link-check]
+description = "Markdown のリンク切れを lychee で確認(設定は doc-lint/lychee.toml)"
+run = "lychee --config doc-lint/lychee.toml --no-progress ."
 
 [tasks.sbt-format]
 description = "Scala / sbt / Twirl などの整形と scalafix を実行"

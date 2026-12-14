@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mise doc-lint)",
+      "Bash(mise doc-lint-fix)",
+      "Bash(mise doc-link-check)",
+      "Bash(mise run doc-lint)",
+      "Bash(mise run doc-lint-fix)",
+      "Bash(mise run doc-link-check)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/md-lint-fix.sh\"",
+            "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/md-link-check.sh\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

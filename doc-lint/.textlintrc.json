@@ -1,0 +1,25 @@
+{
+  "rules": {
+    "preset-ja-technical-writing": {
+      "sentence-length": {
+        "max": 150
+      },
+      "no-mix-dearu-desumasu": {
+        "preferInHeader": "",
+        "preferInBody": "である",
+        "preferInList": "である",
+        "strict": true
+      }
+    },
+    "@textlint-ja/preset-ai-writing": true,
+    "preset-ai-words-ja": true,
+    "no-mixed-zenkaku-and-hankaku-alphabet": true,
+    "@textlint-ja/no-dropping-i": true
+  },
+  "filters": {
+    "comments": true,
+    "node-types": {
+      "nodeTypes": ["Code", "CodeBlock"]
+    }
+  }
+}
