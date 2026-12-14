@@ -10,33 +10,38 @@ title: ジョブのタイムライン
 
 ## 流れ
 
-1 日は日本時間 0:00 に始まり、フォロー中アーティストとリリースの同期は 1 日 1 回行われる。
-各ジョブは前のジョブの結果を自分の次回実行で拾うため、矢印ごとに最大で次のジョブの実行間隔分の待ちが生じる。
+各ジョブは、処理対象を DB から拾って処理し、決まった間隔だけ待つ、というループを繰り返している。
+
+```mermaid
+flowchart LR
+    boot([daemon 起動]) --> run["処理対象を DB から拾って処理"]
+    run --> wait["間隔だけ待つ"]
+    wait --> run
+```
+
+ジョブ同士は直接呼び合わず、前のジョブが DB に残した結果を次のジョブが自分のループで拾う。
+そのため、結果が次のジョブに渡るたびに、最大で次のジョブの間隔（`↻`）分の待ちが生じる。
 
 ```mermaid
 flowchart TD
-    start([0:00 日付切り替え])
-    FQ["followed-artists-sync-queue<br/>フォロー同期を予約"]
-    FS["followed-artists-sync<br/>フォロー中アーティストを取得"]
-    AQ["artist-release-sync-queue<br/>リリース同期を予約"]
-    AS["artist-releases-sync<br/>リリースを取得"]
-    EV["user-new-release-events-sync<br/>新着リリースを判定"]
-    ND["user-new-release-notification-delivery-queue<br/>playlist に追加"]
+    day([日本時間 0:00 に日付が変わる])
+    FQ["followed-artists-sync-queue<br/>フォロー同期を予約<br/>↻ 1m"]
+    FS["followed-artists-sync<br/>フォロー中アーティストを取得<br/>↻ 1h"]
+    AQ["artist-release-sync-queue<br/>リリース同期を予約<br/>↻ 1m"]
+    AS["artist-releases-sync<br/>リリースを取得<br/>↻ 1m"]
+    EV["user-new-release-events-sync<br/>新着リリースを判定<br/>↻ 1m"]
+    ND["user-new-release-notification-delivery-queue<br/>playlist に追加<br/>↻ 1m"]
 
-    start -.->|1m| FQ
-    FQ -.->|1h| FS
-    FS -.->|1m| AQ
-    start -->|1m| AQ
-    AQ -->|1m| AS
-    AS -->|1m| EV
-    EV -->|1m| ND
+    day -.->|当日分| FQ
+    day -.->|当日分| AQ
+    FQ --> FS
+    FS -->|新しいフォロー| AQ
+    AQ --> AS --> EV --> ND
 ```
 
-実線は、すでにフォローしているアーティストのリリースが通る経路である。
-0:00 以降、1 分間隔のジョブを順に経て playlist に追加される。
-
-点線は、新しくフォローしたアーティストを取り込む経路である。
-1 時間間隔の `followed-artists-sync` を経由するため、実線の経路より時間がかかる。
+1 日は日本時間 0:00 に始まり、フォロー中アーティストとリリースの同期はそれぞれ 1 日 1 回行われる。
+すでにフォローしているアーティストのリリースは、0:00 以降に 1 分間隔のループを順に経て playlist に追加される。
+新しくフォローしたアーティストは 1 時間間隔の `followed-artists-sync` を経由するため、取り込まれるまでに時間がかかる。
 
 ## ジョブ一覧
 
