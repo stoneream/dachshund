@@ -108,6 +108,32 @@ Spotify API が rate limit を返した場合、そのバッチの残りのキ�
 
 各ジョブは前段のジョブが書き込んだデータを次回実行時に処理するため、データが後段へ進むたびに最大で後段ジョブの実行間隔分の待ちが生じる。
 
+次の図は、各段階で生じる最大の待ちを矢印に示したものである。
+矢印の「1 周期」は、後段ジョブの 1 回の実行周期（括弧内の `interval` に実行時間と再試行の待ちを加えた時間）を表す。
+実線はフォロー中アーティストが同期済みのアーティストのリリースが通る経路、点線は新しくフォローしたアーティストが取り込まれるまでの経路である。
+
+```mermaid
+flowchart TD
+    start([0:00 の日付切り替え])
+    newFollow([ユーザーがアーティストを新しくフォロー])
+    FQ["followed-artists-sync-queue<br/>同期キューを作成"]
+    FS["followed-artists-sync<br/>user_followed_artist を更新"]
+    AQ["artist-release-sync-queue<br/>リリース同期キューを作成・再スケジュール"]
+    AS["artist-releases-sync<br/>artist_release を保存"]
+    EV["user-new-release-events-sync<br/>新着リリースイベントと通知キューを作成"]
+    ND["user-new-release-notification-delivery-queue<br/>playlist にトラックを追加"]
+
+    start -->|"最大 1 周期 (1m)"| AQ
+    AQ -->|"最大 1 周期 (1m)<br/>50 アーティスト超・2 ページ目以降は順番待ち"| AS
+    AS -->|"最大 1 周期 (1m)<br/>500 件超は順番待ち"| EV
+    EV -->|"最大 1 周期 (1m)<br/>25 件超は順番待ち"| ND
+
+    newFollow -.->|"当日の同期が完了済みなら<br/>翌日 0:00 以降のキュー作成まで待つ"| FQ
+    start -.->|"最大 1 周期 (1m)"| FQ
+    FQ -.->|"最大 1 周期 (1h)<br/>25 ユーザー超は順番待ち"| FS
+    FS -.->|"最大 1 周期 (1m)"| AQ
+```
+
 | 段階 | 前段がデータを書き込んでから後段が処理を始めるまで |
 | --- | --- |
 | フォロー中アーティスト同期キューの作成 | 0:00 またはユーザーが有効になってから最大で `followed-artists-sync-queue` の 1 回の実行周期 |
@@ -118,7 +144,9 @@ Spotify API が rate limit を返した場合、そのバッチの残りのキ�
 | playlist への追加 | 通知キューの作成から最大で `user-new-release-notification-delivery-queue` の 1 回の実行周期。通知キューが 25 件を超える場合は、さらに順番待ちの実行回数分 |
 
 すでにフォロー中アーティストが同期済みのユーザーの場合、新しいリリースは 0:00 以降の `artist-releases-sync` でリリース一覧が走査されたときに保存され、その後 `user-new-release-events-sync` と `user-new-release-notification-delivery-queue` の 1 分間隔の実行を経て playlist に追加される。
-一方、新しくフォローしたアーティストのリリースは、`followed-artists-sync` がそのフォローを取り込むまで後続のジョブに渡らないため、`followed-artists-sync` の 1 時間間隔が待ち時間の大部分を占める。
+一方、新しくフォローしたアーティストのリリースは、`followed-artists-sync` がそのフォローを取り込むまで後続のジョブに渡らない。
+フォロー中アーティスト同期のキューはユーザーごとに 1 日 1 件しか作成されないため、そのユーザーの当日の同期が完了したあとにフォローしたアーティストは、翌日 0:00 以降に作成されるキューを `followed-artists-sync` が処理するまで取り込まれない。
+当日の同期がまだ完了していない場合は、その同期でフォローが取り込まれる。
 
 ## daemon 起動直後
 
