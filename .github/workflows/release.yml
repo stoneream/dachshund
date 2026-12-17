@@ -11,7 +11,6 @@ on:
 permissions:
   contents: write
   packages: write
-  pull-requests: read
 
 jobs:
   release:
@@ -73,11 +72,39 @@ jobs:
           DOCKER_IMAGE_TAG: ${{ env.RELEASE_TAG }}
         run: sbt server/Docker/publish daemon/Docker/publish
 
+      - name: Write release notes
+        run: |
+          set -euo pipefail
+
+          image_prefix="ghcr.io/${GITHUB_REPOSITORY,,}"
+          server_image="${image_prefix}-server:${RELEASE_TAG}"
+          daemon_image="${image_prefix}-daemon:${RELEASE_TAG}"
+          # push 後のローカルイメージには registry 上の digest が記録されている
+          server_digest_ref="$(docker image inspect --format '{{index .RepoDigests 0}}' "${server_image}")"
+          daemon_digest_ref="$(docker image inspect --format '{{index .RepoDigests 0}}' "${daemon_image}")"
+
+          cat > "${RUNNER_TEMP}/release-notes.md" <<NOTES
+          Built from commit ${GITHUB_SHA}.
+
+          Images
+
+              docker pull ${server_image}
+              docker pull ${daemon_image}
+
+          Pull by digest
+
+              docker pull ${server_digest_ref}
+              docker pull ${daemon_digest_ref}
+          NOTES
+
       - name: Create release draft
-        uses: release-drafter/release-drafter@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
-        with:
-          config-name: release-drafter.yml
-          tag: ${{ env.RELEASE_TAG }}
-          name: ${{ env.RELEASE_TAG }}
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${RELEASE_TAG}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --verify-tag \
+            --title "${RELEASE_TAG}" \
+            --draft \
+            --generate-notes \
+            --notes-file "${RUNNER_TEMP}/release-notes.md"

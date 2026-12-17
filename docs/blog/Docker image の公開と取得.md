@@ -31,6 +31,11 @@ release ワークフローでは、同じ `tag` を Git tag、Docker image tag�
 また、server image では同じ `tag` が CSS / JavaScript の参照 URL に付く version query にも使われる。  
 静的アセットの URL が変わり、ブラウザが前回リリースの CSS / JavaScript を使い続けることを防ぐ。
 
+リリースノートは `gh release create --generate-notes` で作成する。
+GitHub が前回のリリースからのプルリクエスト一覧を生成し、その前にビルド元のコミットと各イメージの取得コマンドを付ける。
+取得コマンドには tag 指定と digest 指定の両方を載せる。
+リリースは draft で作成されるため、内容を確認してから手動で公開する。
+
 同名のGitタグが既に存在する場合は、同じリビジョンを指していてもジョブが止まるようになっている。
 
 失敗したリリースを再試行する場合は、新しい tag を使う。
