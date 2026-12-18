@@ -4,6 +4,7 @@ final case class SpotifyArtistReleaseSummary(
     spotifyReleaseCode: String,
     releaseName: String,
     albumType: String,
+    // album_group は Spotify Web API の仕様で非推奨となり spotify-web-api-java 10.0.0 で取得できなくなったため常に None。DB カラムを残すため項目は維持する
     albumGroup: Option[String],
     spotifyReleaseUri: String,
     spotifyUrl: String,

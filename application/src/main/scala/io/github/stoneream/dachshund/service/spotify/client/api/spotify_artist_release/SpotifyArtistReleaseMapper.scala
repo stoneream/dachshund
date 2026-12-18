@@ -14,7 +14,7 @@ private[spotify_artist_release] object SpotifyArtistReleaseMapper {
         spotifyReleaseCode = releaseCode,
         releaseName = Option(summary.getName).getOrElse(""),
         albumType = Option(summary.getAlbumType).map(_.getType).getOrElse(""),
-        // Spotify Web API の仕様で非推奨となり spotify-web-api-java が album_group を扱わなくなったため取得しない
+        // album_group は Spotify Web API の仕様で非推奨となり spotify-web-api-java 10.0.0 で取得できなくなったため None とする
         albumGroup = Option.empty[String],
         spotifyReleaseUri = Option(summary.getUri).getOrElse(""),
         spotifyUrl = Option(summary.getExternalUrls).flatMap(spotifyUrl).getOrElse(""),
@@ -68,7 +68,7 @@ private[spotify_artist_release] object SpotifyArtistReleaseMapper {
       eanCode = externalIds.get("ean"),
       isrcCode = externalIds.get("isrc"),
       copyrightsJson = nonEmptyJsonArray(Option(detail.getCopyrights).map(_.toSeq).getOrElse(Seq.empty).map(copyrightJson)),
-      // Spotify Web API の仕様で非推奨となり spotify-web-api-java が available_markets と popularity を扱わなくなったため取得しない
+      // available_markets と popularity は Spotify Web API の仕様で非推奨となり spotify-web-api-java 10.0.0 で取得できなくなったため None とする
       availableMarketsJson = Option.empty[String],
       genresJson = nonEmptyJsonArray(Option(detail.getGenres).map(_.toSeq).getOrElse(Seq.empty).map(Json.fromString)),
       restrictionsJson = summary.restrictionsJson,
@@ -91,7 +91,7 @@ private[spotify_artist_release] object SpotifyArtistReleaseMapper {
         explicit = Option(track.getExplicit).map(value => booleanLong(value.booleanValue())),
         isPlayable = Option(track.getIsPlayable).map(value => booleanLong(value.booleanValue())),
         isLocal = Option.empty[Long],
-        // Spotify Web API の仕様で非推奨となり spotify-web-api-java が linked_from と available_markets を扱わなくなったため取得しない
+        // linked_from と available_markets は Spotify Web API の仕様で非推奨となり spotify-web-api-java 10.0.0 で取得できなくなったため None とする
         linkedFromSpotifyTrackCode = Option.empty[String],
         linkedFromSpotifyTrackUri = Option.empty[String],
         previewUrl = Option(track.getPreviewUrl),
