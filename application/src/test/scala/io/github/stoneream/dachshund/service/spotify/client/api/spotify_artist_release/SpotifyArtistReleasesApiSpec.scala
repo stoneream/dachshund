@@ -104,8 +104,10 @@ class SpotifyArtistReleasesApiSpec extends AnyFeatureSpec with ScalaFutures {
         assert(release.availableMarketsJson.isEmpty)
         assert(release.popularity.isEmpty)
         assert(release.totalTracksCount.contains(2))
-        assert(release.tracks.map(track => (track.spotifyTrackCode, track.trackNumber, track.explicit, track.isPlayable)) ==
-          Seq(("track-1", 1, Some(1L), Some(1L)), ("track-2", 2, Some(0L), Some(0L))))
+        assert(
+          release.tracks.map(track => (track.spotifyTrackCode, track.trackNumber, track.explicit, track.isPlayable)) ==
+            Seq(("track-1", 1, Some(1L), Some(1L)), ("track-2", 2, Some(0L), Some(0L)))
+        )
 
         val captured = requests.asScala.toSeq
         assert(captured.map(_.path) == Seq(s"/v1/albums/$releaseId", s"/v1/albums/$releaseId/tracks"))
