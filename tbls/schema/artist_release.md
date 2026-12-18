@@ -15,7 +15,7 @@ CREATE TABLE `artist_release` (
   `release_name` varchar(1024) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'リリース名',
   `release_type` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'アプリ内リリース種別(ALBUM, EP, SINGLE)',
   `album_type` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'Spotify album_type',
-  `album_group` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Spotify album_group',
+  `album_group` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Spotify album_group(Spotify Web API で非推奨となり取得を停止したため、停止後に登録した行は NULL)',
   `spotify_release_uri` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'SpotifyリリースURI',
   `spotify_url` varchar(2048) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'Spotify URL',
   `href` varchar(2048) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'Spotify Web API URL',
@@ -34,10 +34,10 @@ CREATE TABLE `artist_release` (
   `ean_code` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'EANコード',
   `isrc_code` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'ISRCコード',
   `copyrights_json` json DEFAULT NULL COMMENT 'Spotify著作権情報JSON',
-  `available_markets_json` json DEFAULT NULL COMMENT 'Spotify提供国一覧JSON',
+  `available_markets_json` json DEFAULT NULL COMMENT 'Spotify提供国一覧JSON(Spotify Web API で非推奨となり取得を停止したため、停止後に登録した行は NULL)',
   `genres_json` json DEFAULT NULL COMMENT 'Spotifyジャンル一覧JSON',
   `restrictions_json` json DEFAULT NULL COMMENT 'Spotify制限情報JSON',
-  `popularity` int DEFAULT NULL COMMENT 'Spotify人気度',
+  `popularity` int DEFAULT NULL COMMENT 'Spotify人気度(Spotify Web API で非推奨となり取得を停止したため、停止後に登録した行は NULL)',
   `synced_at` datetime DEFAULT NULL COMMENT '同期日時',
   `created_at` datetime NOT NULL COMMENT '作成日時',
   `updated_at` datetime NOT NULL COMMENT '更新日時',
@@ -68,7 +68,7 @@ CREATE TABLE `artist_release` (
 | release_name | varchar(1024) |  | false |  |  |  | リリース名 |
 | release_type | varchar(255) |  | false |  |  |  | アプリ内リリース種別(ALBUM, EP, SINGLE) |
 | album_type | varchar(255) |  | false |  |  |  | Spotify album_type |
-| album_group | varchar(255) |  | true |  |  |  | Spotify album_group |
+| album_group | varchar(255) |  | true |  |  |  | Spotify album_group(Spotify Web API で非推奨となり取得を停止したため、停止後に登録した行は NULL) |
 | spotify_release_uri | varchar(255) |  | false |  |  |  | SpotifyリリースURI |
 | spotify_url | varchar(2048) |  | false |  |  |  | Spotify URL |
 | href | varchar(2048) |  | false |  |  |  | Spotify Web API URL |
@@ -87,10 +87,10 @@ CREATE TABLE `artist_release` (
 | ean_code | varchar(255) |  | true |  |  |  | EANコード |
 | isrc_code | varchar(255) |  | true |  |  |  | ISRCコード |
 | copyrights_json | json |  | true |  |  |  | Spotify著作権情報JSON |
-| available_markets_json | json |  | true |  |  |  | Spotify提供国一覧JSON |
+| available_markets_json | json |  | true |  |  |  | Spotify提供国一覧JSON(Spotify Web API で非推奨となり取得を停止したため、停止後に登録した行は NULL) |
 | genres_json | json |  | true |  |  |  | Spotifyジャンル一覧JSON |
 | restrictions_json | json |  | true |  |  |  | Spotify制限情報JSON |
-| popularity | int |  | true |  |  |  | Spotify人気度 |
+| popularity | int |  | true |  |  |  | Spotify人気度(Spotify Web API で非推奨となり取得を停止したため、停止後に登録した行は NULL) |
 | synced_at | datetime |  | true |  |  |  | 同期日時 |
 | created_at | datetime |  | false |  |  |  | 作成日時 |
 | updated_at | datetime |  | false |  |  |  | 更新日時 |
@@ -137,7 +137,7 @@ erDiagram
   varchar_1024_ release_name "リリース名"
   varchar_255_ release_type "アプリ内リリース種別(ALBUM, EP, SINGLE)"
   varchar_255_ album_type "Spotify album_type"
-  varchar_255_ album_group "Spotify album_group"
+  varchar_255_ album_group "Spotify album_group(Spotify Web API で非推奨となり取得を停止したため、停止後に登録した行は NULL)"
   varchar_255_ spotify_release_uri "SpotifyリリースURI"
   varchar_2048_ spotify_url "Spotify URL"
   varchar_2048_ href "Spotify Web API URL"
@@ -156,10 +156,10 @@ erDiagram
   varchar_255_ ean_code "EANコード"
   varchar_255_ isrc_code "ISRCコード"
   json copyrights_json "Spotify著作権情報JSON"
-  json available_markets_json "Spotify提供国一覧JSON"
+  json available_markets_json "Spotify提供国一覧JSON(Spotify Web API で非推奨となり取得を停止したため、停止後に登録した行は NULL)"
   json genres_json "Spotifyジャンル一覧JSON"
   json restrictions_json "Spotify制限情報JSON"
-  int popularity "Spotify人気度"
+  int popularity "Spotify人気度(Spotify Web API で非推奨となり取得を停止したため、停止後に登録した行は NULL)"
   datetime synced_at "同期日時"
   datetime created_at "作成日時"
   datetime updated_at "更新日時"
@@ -184,14 +184,14 @@ erDiagram
   bigint explicit "Explicitフラグ(0=無効、1=有効)"
   bigint is_playable "再生可能フラグ(0=無効、1=有効)"
   bigint is_local "ローカルトラックフラグ(0=無効、1=有効)"
-  varchar_255_ linked_from_spotify_track_code "置換元SpotifyトラックID"
-  varchar_255_ linked_from_spotify_track_uri "置換元SpotifyトラックURI"
+  varchar_255_ linked_from_spotify_track_code "置換元SpotifyトラックID(Spotify Web API で非推奨となり取得を停止したため、停止後に登録した行は NULL)"
+  varchar_255_ linked_from_spotify_track_uri "置換元SpotifyトラックURI(Spotify Web API で非推奨となり取得を停止したため、停止後に登録した行は NULL)"
   varchar_2048_ preview_url "SpotifyプレビューURL"
   json external_ids_json "Spotify外部ID JSON"
   varchar_255_ isrc_code "ISRCコード"
   varchar_255_ ean_code "EANコード"
   varchar_255_ upc_code "UPCコード"
-  json available_markets_json "Spotify提供国一覧JSON"
+  json available_markets_json "Spotify提供国一覧JSON(Spotify Web API で非推奨となり取得を停止したため、停止後に登録した行は NULL)"
   json restrictions_json "Spotify制限情報JSON"
   int popularity "Spotify人気度"
   datetime synced_at "同期日時"
