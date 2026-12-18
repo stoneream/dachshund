@@ -5,7 +5,7 @@ object Dependencies {
   private object versions {
     val jackson2 = "2.17.0"
     val scalafixRules = "0.6.32"
-    val mockitoScala = "2.2.3"
+    val mockitoScala = "2.2.4"
     val caffeine = "3.3.1"
   }
 
@@ -85,7 +85,7 @@ object Dependencies {
   )
 
   lazy val scopt: Seq[ModuleID] = Seq(
-    "com.github.scopt" %% "scopt" % "4.1.0"
+    "com.github.scopt" %% "scopt" % "4.2.0"
   )
 
   lazy val caffeine: Seq[ModuleID] = Seq(
