@@ -50,13 +50,14 @@ def releaseIdentifier(fallback: String): String =
   sys.env.getOrElse("DOCKER_IMAGE_TAG", fallback)
 
 lazy val buildMetadataResourceName = "dachshund-build.properties"
-lazy val assetVersionPropertyName = "asset.version"
+lazy val applicationVersionPropertyName = "application.version"
 
-lazy val serverBuildMetadataSettings = Seq(
+// server / daemon の両方から実行中のバージョンを参照できるよう application の resource に書き込む
+lazy val applicationBuildMetadataSettings = Seq(
   Compile / resourceGenerators += Def.task {
     val file = (Compile / resourceManaged).value / buildMetadataResourceName
-    val assetVersion = releaseIdentifier(version.value)
-    IO.write(file, s"$assetVersionPropertyName=$assetVersion\n")
+    val applicationVersion = releaseIdentifier(version.value)
+    IO.write(file, s"$applicationVersionPropertyName=$applicationVersion\n")
     Seq(file)
   }.taskValue
 )
@@ -94,6 +95,7 @@ lazy val application = (project in file("application"))
     libraryDependencies ++= Dependencies.application,
     libraryDependencies += guice
   )
+  .settings(applicationBuildMetadataSettings)
   .dependsOn(logging % "compile->compile; test->test")
 
 lazy val daemon = (project in file("daemon"))
@@ -125,7 +127,6 @@ lazy val server = (project in file("server"))
     Docker / packageName := s"${name.value}"
   )
   .settings(dockerImageSettings)
-  .settings(serverBuildMetadataSettings)
   .dependsOn(application % "compile->compile; test->test")
   .dependsOn(logging % "compile->compile; test->test")
 

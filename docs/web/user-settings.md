@@ -9,6 +9,8 @@ title: GET /user-settings
 新着リリース通知用 playlist 設定を表示する。
 ユーザーは playlist URL / ID や playlist 名を指定しない。
 
+あわせて、実行中の server のバージョンを表示する。
+
 ## 応答
 
 ログイン済みの場合は設定画面を表示する。
@@ -23,6 +25,11 @@ title: GET /user-settings
 Spotify 上に同名 playlist が存在する場合は、`Dachshund Radar_<UUID>` で作成する。
 
 `newReleasePlaylistEnabled` が送信されない場合は、新着リリース playlist 設定を無効化する。
+
+## バージョン表示
+
+ビルド時に埋め込んだバージョンを表示する。
+release ワークフローでビルドした image では Git tag と同じ値になり、取得できない場合は `dev` を表示する。
 
 ## 補足
 

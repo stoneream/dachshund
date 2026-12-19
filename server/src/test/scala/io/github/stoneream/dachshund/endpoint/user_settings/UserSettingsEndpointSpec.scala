@@ -8,6 +8,7 @@ import io.github.stoneream.dachshund.infra.db.ex.UserPlaylistSettingSource
 import io.github.stoneream.dachshund.infra.db.transaction.DatabaseRole
 import io.github.stoneream.dachshund.infra.db.writer.{SpotifyUserWriter, UserPlaylistSettingWriter, UserSessionTokenWriter}
 import io.github.stoneream.dachshund.lib.auth.SessionTokenService
+import io.github.stoneream.dachshund.lib.build.ApplicationBuildInfoService
 import io.github.stoneream.dachshund.lib.datetime.{BusinessDateTime, DateTimeService}
 import io.github.stoneream.dachshund.logging.TraceLogger.LoggingContext
 import io.github.stoneream.dachshund.model.PlaylistUsageType
@@ -43,6 +44,10 @@ class UserSettingsEndpointSpec extends AnyFeatureSpec with PlayApplicationDataba
   private val dateTimeService = mock[DateTimeService]
   dateTimeService.now() returns fixedNow
 
+  private val applicationVersion = "v1.2.3-test"
+  private val applicationBuildInfoService = mock[ApplicationBuildInfoService]
+  applicationBuildInfoService.version returns applicationVersion
+
   private val accessTokenProvider = new RecordingAccessTokenProvider
   private val spotifyClient = new RecordingSpotifyClient
 
@@ -51,6 +56,7 @@ class UserSettingsEndpointSpec extends AnyFeatureSpec with PlayApplicationDataba
     .overrides(
       bind[ApplicationConfig].toInstance(testApplicationConfig),
       bind[DateTimeService].toInstance(dateTimeService),
+      bind[ApplicationBuildInfoService].toInstance(applicationBuildInfoService),
       bind[SpotifyAuthorizationCodeAccessTokenProvider].toInstance(accessTokenProvider),
       bind[SpotifyClient].toInstance(spotifyClient),
       bind[SpotifyOAuthClient].to[SpotifyOAuthClientImpl],
@@ -91,6 +97,18 @@ class UserSettingsEndpointSpec extends AnyFeatureSpec with PlayApplicationDataba
       assert(!html.contains("""name="playlistName""""))
       assert(!html.contains("Spotify playlist URL / ID"))
       assert(!html.contains("Playlist name"))
+    }
+
+    Scenario("ログインユーザーには実行中のアプリケーションバージョンを表示する") {
+      resetFakes()
+      val loggedInUser = writeLoggedInUserSession()
+
+      val result = route(app, loggedInGetRequest(loggedInUser.sessionToken)).value
+      val html = contentAsString(result)
+
+      assert(status(result) == OK)
+      assert(html.contains("""<h2>Version</h2>"""))
+      assert(html.contains(s"""<p class="settings-static-value">$applicationVersion</p>"""))
     }
 
     Scenario("未設定で有効保存すると Dachshund Radar playlist を作成して保存する") {

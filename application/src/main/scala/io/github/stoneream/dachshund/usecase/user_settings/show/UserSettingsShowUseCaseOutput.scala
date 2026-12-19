@@ -4,6 +4,7 @@ final case class UserSettingsShowUseCaseOutput(
     user: UserSettingsShowUseCaseOutput.ViewUser,
     newReleasePlaylistEnabled: Boolean,
     playlistName: String,
+    applicationVersion: String,
     successMessage: Option[String],
     errorMessage: Option[String]
 )
