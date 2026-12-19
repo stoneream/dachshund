@@ -5,10 +5,11 @@ import com.google.inject.{Inject, Singleton}
 import java.util.Properties
 import scala.util.Using
 
-/** ビルド時に `dachshund-build.properties` へ書き込まれたビルド情報を読む。
-  *
-  * リソースが無い、または値が空の場合は sbt を経由しない起動とみなして `dev` を返す。
-  */
+/**
+ * ビルド時に `dachshund-build.properties` へ書き込まれたビルド情報を読む。
+ *
+ * リソースが無い、または値が空の場合は sbt を経由しない起動とみなして `dev` を返す。
+ */
 object ApplicationBuildInfo {
   private val ResourceName = "/dachshund-build.properties"
   private val VersionPropertyName = "application.version"

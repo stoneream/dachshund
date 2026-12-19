@@ -9,7 +9,7 @@ title: GET /user-settings
 新着リリース通知用 playlist 設定を表示する。
 ユーザーは playlist URL / ID や playlist 名を指定しない。
 
-あわせて、実行中の server のバージョンを `Version` 欄に表示する。
+あわせて、実行中の server のバージョンを表示する。
 
 ## 応答
 
@@ -28,13 +28,8 @@ Spotify 上に同名 playlist が存在する場合は、`Dachshund Radar_<UUID>
 
 ## バージョン表示
 
-表示するバージョンは、ビルド時に `application` モジュールの resource `dachshund-build.properties` へ書き込んだ `application.version` の値である。
-値は環境変数 `DOCKER_IMAGE_TAG` が指定されていればその値、未指定なら sbt-dynver が Git から算出したバージョンになる。
-release ワークフローでビルドした image では、Git tag と同じ値が表示される。
-
-resource が見つからない場合や値が空の場合は `dev` を表示する。
-
-表示しているのは画面を返した server プロセスのバージョンであり、別プロセスとして動く daemon のバージョンではない。
+ビルド時に埋め込んだバージョンを表示する。
+release ワークフローでビルドした image では Git tag と同じ値になり、取得できない場合は `dev` を表示する。
 
 ## 補足
 
