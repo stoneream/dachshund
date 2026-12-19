@@ -4,6 +4,7 @@ import com.google.inject.{Inject, Singleton}
 import io.github.stoneream.dachshund.infra.db.generated.UserPlaylistSettingDbRow
 import io.github.stoneream.dachshund.infra.db.reader.user_playlist_setting.UserPlaylistSettingReader
 import io.github.stoneream.dachshund.infra.db.transaction.{DatabaseRole, DatabaseTransaction}
+import io.github.stoneream.dachshund.lib.build.ApplicationBuildInfoService
 import io.github.stoneream.dachshund.lib.executor.Executors.{DatabaseExecutor, DefaultExecutor}
 import io.github.stoneream.dachshund.logging.TraceLogger.LoggingContext
 import io.github.stoneream.dachshund.usecase.UseCase
@@ -16,6 +17,7 @@ import scala.concurrent.Future
 class UserSettingsShowUseCase @Inject() (
     databaseTransaction: DatabaseTransaction,
     userPlaylistSettingReader: UserPlaylistSettingReader,
+    applicationBuildInfoService: ApplicationBuildInfoService,
     databaseExecutor: DatabaseExecutor,
     defaultExecutor: DefaultExecutor
 ) extends UseCase[
@@ -29,6 +31,7 @@ class UserSettingsShowUseCase @Inject() (
         user = UseCaseOutput.ViewUser(input.user.displayName),
         newReleasePlaylistEnabled = setting.exists(_.enabled == 1L),
         playlistName = setting.flatMap(playlistName).getOrElse(UserSettingsManagedPlaylist.BaseName),
+        applicationVersion = applicationBuildInfoService.version,
         successMessage = input.successMessage,
         errorMessage = input.errorMessage
       )

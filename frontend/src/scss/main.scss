@@ -279,6 +279,19 @@ h1 {
   margin-top: 20px;
 }
 
+.settings-version {
+  display: grid;
+  gap: 12px;
+  margin-top: 36px;
+}
+
+.settings-version h2 {
+  margin: 0;
+  color: #17202a;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
 .release-table-wrap {
   margin-top: 28px;
   overflow-x: auto;
@@ -748,7 +761,8 @@ h1 {
 
   .site-nav-link.is-active,
   .settings-fieldset legend,
-  .settings-check {
+  .settings-check,
+  .settings-version h2 {
     color: #edf2f7;
   }
 
