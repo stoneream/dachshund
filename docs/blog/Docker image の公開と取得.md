@@ -18,6 +18,21 @@ server と daemon は別イメージとして扱う。
 
 runtime の環境変数は [環境変数](環境変数.md) を参照する。
 
+### ベースイメージ
+
+server と daemon のベースイメージは、`build.sbt` の `dockerBaseImage` でタグと digest を指定して固定する。
+これは、同じコミットを再ビルドしたときにベースイメージが変わることを防ぐためである。
+
+固定したベースイメージは自動では更新されない。
+Dependabot は `build.sbt` 内のイメージ指定を更新しないため、JDK や OS パッケージの脆弱性修正を取り込むときは手動で更新する。
+
+次のコマンドで新しいタグの digest を確認し、`dockerBaseImage` のタグと digest を両方書き換える。
+digest には、プラットフォーム別の値ではなく先頭に表示される `Digest` を使う。
+
+```bash
+docker buildx imagetools inspect azul/zulu-openjdk:<tag>
+```
+
 ## リリース
 
 GHCR への publish は GitHub Actions の `Release` workflow を実行する。

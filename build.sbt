@@ -63,7 +63,8 @@ lazy val applicationBuildMetadataSettings = Seq(
 )
 
 lazy val dockerImageSettings = Seq(
-  dockerBaseImage := "azul/zulu-openjdk:21-latest",
+  // digest は linux/amd64 と linux/arm64 を含む manifest list のもの。更新時はタグと digest を揃えて変える
+  dockerBaseImage := "azul/zulu-openjdk:21.0.13.1-21.54@sha256:f7dcddb5a122dfc222539ce5146c230d5021acada7b22b64d22ca71331b94b1a",
   dockerRepository := Some("ghcr.io"),
   dockerUsername := Some("stoneream"),
   dockerUpdateLatest := false,
