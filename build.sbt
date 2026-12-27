@@ -62,8 +62,14 @@ lazy val applicationBuildMetadataSettings = Seq(
   }.taskValue
 )
 
+def baseImageFrom(dockerfile: File): String =
+  IO.readLines(dockerfile).filter(_.startsWith("FROM ")) match {
+    case List(from) => from.stripPrefix("FROM ").trim
+    case froms => sys.error(s"$dockerfile の FROM 行は 1 行である必要があります (現在: ${froms.size} 行)")
+  }
+
 lazy val dockerImageSettings = Seq(
-  dockerBaseImage := "azul/zulu-openjdk:21-latest",
+  dockerBaseImage := baseImageFrom((LocalRootProject / baseDirectory).value / "docker" / "base-image" / "Dockerfile"),
   dockerRepository := Some("ghcr.io"),
   dockerUsername := Some("stoneream"),
   dockerUpdateLatest := false,

@@ -40,6 +40,7 @@ jobs:
               - '.scalafmt.conf'
               - '.scalafix.conf'
               - 'build.sbt'
+              - 'docker/base-image/**'
               - 'project/**'
               - 'application/**'
               - 'server/src/main/scala/**'
