@@ -5,7 +5,11 @@ import scalikejdbc.*
 
 @Singleton
 class ArtistReleasesReader @Inject() () {
-  def findExistingSpotifyReleaseCodes(
+
+  /**
+   * 保存済みで、名義も保存済みのリリースの Spotify リリース ID を返す
+   */
+  def findCreditedSpotifyReleaseCodes(
       spotifyReleaseCodes: Seq[String]
   )(using DBSession): Set[String] = {
     val cleanedCodes = spotifyReleaseCodes.map(_.trim).filter(_.nonEmpty).distinct
@@ -14,11 +18,19 @@ class ArtistReleasesReader @Inject() () {
     } else {
       sql"""
         select
-          spotify_release_code
+          ar.spotify_release_code
         from
-          artist_release
+          artist_release ar
         where
-          ${sqls.in(sqls"spotify_release_code", cleanedCodes)}
+          ${sqls.in(sqls"ar.spotify_release_code", cleanedCodes)}
+          and exists (
+            select
+              1
+            from
+              artist_release_credit arc
+            where
+              arc.artist_release_id = ar.id
+          )
       """
         .map(_.string("spotify_release_code"))
         .list
@@ -43,4 +55,40 @@ class ArtistReleasesReader @Inject() () {
       .map(_.long("id"))
       .single
       .apply()
+
+  def hasCredits(
+      artistReleaseId: Long
+  )(using DBSession): Boolean =
+    sql"""
+      select
+        1
+      from
+        artist_release_credit
+      where
+        artist_release_id = {artistReleaseId}
+      limit 1
+    """
+      .bindByName("artistReleaseId" -> artistReleaseId)
+      .map(_.int(1))
+      .single
+      .apply()
+      .nonEmpty
+
+  def findReleaseTrackIds(
+      artistReleaseId: Long
+  )(using DBSession): Map[String, Long] =
+    sql"""
+      select
+        id,
+        spotify_track_code
+      from
+        release_track
+      where
+        artist_release_id = {artistReleaseId}
+    """
+      .bindByName("artistReleaseId" -> artistReleaseId)
+      .map(rs => rs.string("spotify_track_code") -> rs.long("id"))
+      .list
+      .apply()
+      .toMap
 }

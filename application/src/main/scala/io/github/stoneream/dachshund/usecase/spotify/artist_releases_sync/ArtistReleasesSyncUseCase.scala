@@ -86,7 +86,8 @@ class ArtistReleasesSyncUseCase @Inject() (
             page = page,
             detailFetchCount = unsyncedSummaries.size,
             releaseCount = syncResult.releaseCount,
-            trackCount = syncResult.trackCount
+            trackCount = syncResult.trackCount,
+            creditBackfilledReleaseCount = syncResult.creditBackfilledReleaseCount
           )
           queueResult match {
             case ArtistReleaseSyncQueueUpdateResult.Updated => PageProcessed
@@ -240,7 +241,8 @@ class ArtistReleasesSyncUseCase @Inject() (
       page: SpotifyArtistReleaseSummaryPage,
       detailFetchCount: Int,
       releaseCount: Int,
-      trackCount: Int
+      trackCount: Int,
+      creditBackfilledReleaseCount: Int
   )(using LoggingContext): Unit =
     info(
       "アーティストリリース同期ページを保存しました",
@@ -251,6 +253,7 @@ class ArtistReleasesSyncUseCase @Inject() (
       kv("artistReleasesSync.detailFetchCount", detailFetchCount),
       kv("artistReleasesSync.savedReleaseCount", releaseCount),
       kv("artistReleasesSync.savedTrackCount", trackCount),
+      kv("artistReleasesSync.creditBackfilledReleaseCount", creditBackfilledReleaseCount),
       kv("artistReleasesSync.hasNextPage", page.nextOffset.nonEmpty)
     )
 }

@@ -8,6 +8,11 @@ import io.github.stoneream.dachshund.service.spotify.client.api.spotify_artist_r
 
 import scala.concurrent.Future
 
+/**
+ * 詳細を取得するリリース概要を返す
+ *
+ * 未保存のリリースに加え、名義を保存する前に保存したリリースも、名義を補うために対象とする。
+ */
 @Singleton
 private[artist_releases_sync] class FindUnsyncedArtistReleaseSummariesStep @Inject() (
     databaseTransaction: DatabaseTransaction,
@@ -19,12 +24,12 @@ private[artist_releases_sync] class FindUnsyncedArtistReleaseSummariesStep @Inje
   ): Future[Seq[SpotifyArtistReleaseSummary]] =
     Future {
       databaseTransaction.readOnly(DatabaseRole.Master) { implicit session =>
-        val existingCodes = artistReleasesReader.findExistingSpotifyReleaseCodes(
+        val creditedCodes = artistReleasesReader.findCreditedSpotifyReleaseCodes(
           summaries.map(_.spotifyReleaseCode)
         )
         summaries
           .distinctBy(_.spotifyReleaseCode)
-          .filterNot(summary => existingCodes.contains(summary.spotifyReleaseCode))
+          .filterNot(summary => creditedCodes.contains(summary.spotifyReleaseCode))
       }
     }(using databaseExecutor)
 }

@@ -1,12 +1,14 @@
 package io.github.stoneream.dachshund.daemon.handler.spotify.artist_releases_sync
 
 import io.github.stoneream.dachshund.infra.db.AuditUser
+import io.github.stoneream.dachshund.infra.db.ex.ArtistReleaseCreditDbRowSyntax.*
 import io.github.stoneream.dachshund.infra.db.ex.ArtistReleaseDbRowSyntax.*
 import io.github.stoneream.dachshund.infra.db.ex.ArtistReleaseSyncQueueDbRowSyntax.*
 import io.github.stoneream.dachshund.infra.db.ex.UserDbRowSyntax.*
+import io.github.stoneream.dachshund.infra.db.ex.ReleaseTrackDbRowSyntax.*
 import io.github.stoneream.dachshund.infra.db.ex.UserFollowedArtistDbRowSyntax.*
-import io.github.stoneream.dachshund.infra.db.ex.{ArtistReleaseSource, ArtistReleaseSyncQueueSource, UserFollowedArtistSource, UserSource}
-import io.github.stoneream.dachshund.infra.db.generated.UserFollowedArtistDbRow
+import io.github.stoneream.dachshund.infra.db.ex.{ArtistReleaseCreditSource, ArtistReleaseSource, ArtistReleaseSyncQueueSource, ReleaseTrackSource, UserFollowedArtistSource, UserSource}
+import io.github.stoneream.dachshund.infra.db.generated.{ArtistReleaseCreditDbRow, ReleaseTrackDbRow, UserFollowedArtistDbRow}
 import io.github.stoneream.dachshund.lib.datetime.BusinessDateTime
 import io.github.stoneream.dachshund.model.QueueJobStatus
 import io.github.stoneream.dachshund.service.spotify.client.api.spotify_artist_release.model.{SpotifyArtistCredit, SpotifyArtistRelease, SpotifyArtistReleaseSummary, SpotifyArtistReleaseSummaryPage, SpotifyImage, SpotifyReleaseTrack}
@@ -332,6 +334,69 @@ object ArtistReleasesSyncHandlerFixture {
     deleted = 0L,
     lockVersion = 0L
   ).toArtistReleaseDbRow
+
+  def existingReleaseTrackRow(artistReleaseId: Long): ReleaseTrackDbRow =
+    ReleaseTrackSource(
+      artistReleaseId = artistReleaseId,
+      spotifyTrackCode = "release-existing-track-1",
+      trackName = "Existing Track",
+      spotifyTrackUri = "spotify:track:release-existing-track-1",
+      spotifyUrl = "https://open.spotify.com/track/release-existing-track-1",
+      href = "https://api.spotify.com/v1/tracks/release-existing-track-1",
+      discNumber = 1,
+      trackNumber = 1,
+      durationMs = Some(180000),
+      explicit = Some(0L),
+      isPlayable = Some(1L),
+      isLocal = None,
+      linkedFromSpotifyTrackCode = None,
+      linkedFromSpotifyTrackUri = None,
+      previewUrl = None,
+      externalIdsJson = None,
+      isrcCode = None,
+      eanCode = None,
+      upcCode = None,
+      availableMarketsJson = None,
+      restrictionsJson = None,
+      popularity = None,
+      syncedAt = Some(fixedNow),
+      createdAt = fixedNow,
+      updatedAt = fixedNow,
+      deletedAt = None,
+      createdUser = AuditUser.System,
+      updatedUser = AuditUser.System,
+      deletedUser = AuditUser.Empty,
+      deleted = 0L,
+      lockVersion = 0L
+    ).toReleaseTrackDbRow
+
+  def existingReleaseCreditRow(artistReleaseId: Long): ArtistReleaseCreditDbRow =
+    ArtistReleaseCreditSource(
+      artistReleaseId = artistReleaseId,
+      creditOrder = 1,
+      spotifyArtistCode = "artist-existing",
+      artistName = "Existing Artist",
+      createdAt = fixedNow,
+      updatedAt = fixedNow,
+      deletedAt = None,
+      createdUser = AuditUser.System,
+      updatedUser = AuditUser.System,
+      deletedUser = AuditUser.Empty,
+      deleted = 0L,
+      lockVersion = 0L
+    ).toArtistReleaseCreditDbRow
+
+  // 保存済みの曲 1 と、未保存の曲 2 を含む
+  val CreditMissingRelease: SpotifyArtistRelease =
+    artistRelease(
+      spotifyReleaseCode = "release-existing",
+      spotifyArtistCode = "artist-existing",
+      releaseName = "Existing Release",
+      tracks = Seq(
+        releaseTrack("release-existing-track-1"),
+        releaseTrack("release-existing-track-2")
+      )
+    )
 
   val PageRelease: SpotifyArtistRelease =
     artistRelease(

@@ -122,12 +122,13 @@ class ArtistReleasesSyncHandlerSpec extends AnyFeatureSpec with DaemonHandlerDat
       )
     }
 
-    Scenario("既存の release を含むページでも保存をスキップして queue を進める") {
+    Scenario("名義を保存済みの既存 release は詳細を取得せずに queue を進める") {
       databaseTransaction.localTx(DatabaseRole.Master) { implicit session =>
         val userId = userWriter.write(ActiveUserRow)
         followedArtistWriter.write(existingReleaseArtistFollowedArtistRow(userId))
         queueWriter.write(ExistingReleaseQueueRow)
-        artistReleasesWriter.write(ExistingReleaseRow)
+        val artistReleaseId = artistReleasesWriter.write(ExistingReleaseRow)
+        artistReleasesWriter.writeArtistReleaseCredit(existingReleaseCreditRow(artistReleaseId))
       }
       val spotifyOAuthClient = clientCredentialsTokenClient()
       val spotifyClient = mock[SpotifyClient]
@@ -140,7 +141,47 @@ class ArtistReleasesSyncHandlerSpec extends AnyFeatureSpec with DaemonHandlerDat
 
       assert(artistReleaseRows().map(_.spotifyReleaseCode) == Seq("release-existing"))
       assert(releaseTrackRows().isEmpty)
-      assert(artistReleaseCreditRows().isEmpty)
+      assert(artistReleaseCreditRows() == Seq(CreditRow("release-existing", 1, "artist-existing", "Existing Artist")))
+      spotifyClient.getArtistRelease(*, *, *, *)(using *[LoggingContext]) wasNever called
+      assert(
+        artistReleaseQueueRows().map(row => (row.spotifyArtistCode, row.status, row.nextOffset)) ==
+          Seq(("artist-existing", QueueJobStatus.Scheduled.dbValue, 20))
+      )
+    }
+
+    Scenario("名義のない既存 release は詳細を再取得し、release と保存済みの曲に名義だけを追加する") {
+      databaseTransaction.localTx(DatabaseRole.Master) { implicit session =>
+        val userId = userWriter.write(ActiveUserRow)
+        followedArtistWriter.write(existingReleaseArtistFollowedArtistRow(userId))
+        queueWriter.write(ExistingReleaseQueueRow)
+        val artistReleaseId = artistReleasesWriter.write(ExistingReleaseRow)
+        artistReleasesWriter.writeReleaseTrack(existingReleaseTrackRow(artistReleaseId))
+      }
+      val spotifyOAuthClient = clientCredentialsTokenClient()
+      val spotifyClient = mock[SpotifyClient]
+      spotifyClient
+        .getArtistReleaseSummaryPage("artist-page-token", "artist-existing", "album,single", Some("JP"), 10, 10)(using *[LoggingContext]) returns
+        Future.successful(ExistingReleasePage)
+      spotifyClient
+        .getArtistRelease("artist-page-token", "artist-existing", ExistingReleasePage.releases.head, Some("JP"))(using *[LoggingContext]) returns
+        Future.successful(CreditMissingRelease)
+      val handler = createHandler(spotifyOAuthClient, spotifyClient)
+
+      unsafeRun(handler.handle())
+
+      assert(artistReleaseRows() == Seq(ArtistReleaseRow("release-existing", "artist-existing", fixedNow, 0L)))
+      assert(releaseTrackRows() == Seq(ReleaseTrackRow("release-existing-track-1")))
+      assert(
+        artistReleaseCreditRows() == Seq(
+          CreditRow("release-existing", 1, "artist-existing", "Release Artist"),
+          CreditRow("release-existing", 2, "featured-artist", "Featured Artist")
+        )
+      )
+      assert(
+        releaseTrackCreditRows() == Seq(
+          CreditRow("release-existing-track-1", 1, "release-existing-track-1-artist", "Artist of release-existing-track-1")
+        )
+      )
       assert(
         artistReleaseQueueRows().map(row => (row.spotifyArtistCode, row.status, row.nextOffset)) ==
           Seq(("artist-existing", QueueJobStatus.Scheduled.dbValue, 20))

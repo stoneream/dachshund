@@ -2,5 +2,6 @@ package io.github.stoneream.dachshund.usecase.spotify.artist_releases_sync.conte
 
 private[artist_releases_sync] final case class ArtistReleasePageSyncResult(
     releaseCount: Int,
-    trackCount: Int
+    trackCount: Int,
+    creditBackfilledReleaseCount: Int
 )
