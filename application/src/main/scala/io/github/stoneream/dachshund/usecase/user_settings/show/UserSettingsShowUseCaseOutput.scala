@@ -1,9 +1,12 @@
 package io.github.stoneream.dachshund.usecase.user_settings.show
 
+import io.github.stoneream.dachshund.service.application.spam_check_setting.SpamCheckModelOption
+
 final case class UserSettingsShowUseCaseOutput(
     user: UserSettingsShowUseCaseOutput.ViewUser,
     newReleasePlaylistEnabled: Boolean,
     playlistName: String,
+    spamCheck: UserSettingsShowUseCaseOutput.SpamCheckSetting,
     applicationVersion: String,
     successMessage: Option[String],
     errorMessage: Option[String]
@@ -12,5 +15,14 @@ final case class UserSettingsShowUseCaseOutput(
 object UserSettingsShowUseCaseOutput {
   final case class ViewUser(
       displayName: String
+  )
+
+  /**
+   * @param modelOptions OpenRouter からモデル一覧を取得できなかった場合は None
+   */
+  final case class SpamCheckSetting(
+      apiKeyRegistered: Boolean,
+      selectedModelCode: String,
+      modelOptions: Option[Seq[SpamCheckModelOption]]
   )
 }

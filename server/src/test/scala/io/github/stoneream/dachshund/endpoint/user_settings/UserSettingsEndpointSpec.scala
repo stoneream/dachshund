@@ -13,6 +13,7 @@ import io.github.stoneream.dachshund.lib.datetime.{BusinessDateTime, DateTimeSer
 import io.github.stoneream.dachshund.logging.TraceLogger.LoggingContext
 import io.github.stoneream.dachshund.model.PlaylistUsageType
 import io.github.stoneream.dachshund.module.{ApplicationModule, DatabaseInitializer}
+import io.github.stoneream.dachshund.service.openrouter.OpenRouterClient
 import io.github.stoneream.dachshund.service.spotify.auth.access_token.SpotifyAuthorizationCodeAccessTokenProvider.ResolvedSpotifyAuthorizationCodeAccessToken
 import io.github.stoneream.dachshund.service.spotify.auth.access_token.{SpotifyAuthorizationCodeAccessTokenProvider, SpotifyAuthorizationCodeAccessTokenResolveInput}
 import io.github.stoneream.dachshund.service.spotify.client.{SpotifyClient, SpotifyClientException}
@@ -51,6 +52,10 @@ class UserSettingsEndpointSpec extends AnyFeatureSpec with PlayApplicationDataba
   private val accessTokenProvider = new RecordingAccessTokenProvider
   private val spotifyClient = new RecordingSpotifyClient
 
+  // スパム判定の設定欄は SpamCheckSettingEndpointSpec で確認する。ここでは OpenRouter へ接続しない
+  private val openRouterClient = mock[OpenRouterClient]
+  openRouterClient.listModels()(using *[LoggingContext]) returns Future.successful(Seq.empty)
+
   override protected lazy val app: Application = GuiceApplicationBuilder()
     .disable[ApplicationModule]
     .overrides(
@@ -59,6 +64,7 @@ class UserSettingsEndpointSpec extends AnyFeatureSpec with PlayApplicationDataba
       bind[ApplicationBuildInfoService].toInstance(applicationBuildInfoService),
       bind[SpotifyAuthorizationCodeAccessTokenProvider].toInstance(accessTokenProvider),
       bind[SpotifyClient].toInstance(spotifyClient),
+      bind[OpenRouterClient].toInstance(openRouterClient),
       bind[SpotifyOAuthClient].to[SpotifyOAuthClientImpl],
       bind[SpotifyUserProfileClient].to[SpotifyUserProfileClientImpl],
       bind[DatabaseInitializer].toSelf.eagerly()

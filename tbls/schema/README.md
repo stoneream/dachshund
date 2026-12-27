@@ -19,6 +19,7 @@
 | [user_new_release_notification_delivery_queue](user_new_release_notification_delivery_queue.md) | 22 | ユーザー別新着リリース通知配信キュー | BASE TABLE |
 | [user_playlist_setting](user_playlist_setting.md) | 15 | ユーザープレイリスト設定 | BASE TABLE |
 | [user_session_token](user_session_token.md) | 15 | ユーザーセッション | BASE TABLE |
+| [user_spam_check_setting](user_spam_check_setting.md) | 16 | ユーザー別スパム判定設定 | BASE TABLE |
 | [user_spotify_auth](user_spotify_auth.md) | 11 | Spotify認証識別子 | BASE TABLE |
 | [user_spotify_authorization](user_spotify_authorization.md) | 24 | ユーザーSpotify認可情報 | BASE TABLE |
 | [user_spotify_authorization_refresh_queue](user_spotify_authorization_refresh_queue.md) | 19 | ユーザーSpotify認可更新キュー | BASE TABLE |
@@ -40,6 +41,7 @@ erDiagram
 "user_new_release_notification_delivery_queue" }o--|| "user_playlist_setting" : ""
 "user_playlist_setting" }o--|| "user" : ""
 "user_session_token" }o--|| "user" : ""
+"user_spam_check_setting" |o--|| "user" : ""
 "user_spotify_auth" |o--|| "user" : ""
 "user_spotify_authorization" |o--|| "user" : ""
 "user_spotify_authorization_refresh_queue" |o--|| "user_spotify_authorization" : ""
@@ -357,6 +359,24 @@ erDiagram
   datetime last_accessed_at "最終アクセス日時"
   datetime idle_expires_at "アイドルタイムアウト日時"
   datetime expires_at "トークン有効期限日時"
+  datetime created_at "作成日時"
+  datetime updated_at "更新日時"
+  datetime deleted_at "削除日時"
+  varchar_255_ created_user "作成者"
+  varchar_255_ updated_user "更新者"
+  varchar_255_ deleted_user "削除者"
+  bigint deleted "論理削除フラグ(0=有効、1=無効)"
+  bigint lock_version "楽観ロックバージョン"
+}
+"user_spam_check_setting" {
+  bigint_unsigned id PK ""
+  bigint_unsigned user_id FK "ユーザーID"
+  varbinary_4096_ openrouter_api_key_cipher "暗号化OpenRouter APIキー"
+  varbinary_12_ openrouter_api_key_nonce "OpenRouter APIキーNonce"
+  varbinary_16_ openrouter_api_key_tag "OpenRouter APIキー認証タグ"
+  varchar_255_ encryption_algorithm "暗号化方式"
+  varchar_255_ encryption_key_version "暗号化キーバージョン"
+  varchar_255_ model_code "OpenRouterモデルID"
   datetime created_at "作成日時"
   datetime updated_at "更新日時"
   datetime deleted_at "削除日時"

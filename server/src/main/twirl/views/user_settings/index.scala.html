@@ -31,6 +31,53 @@
             </div>
         </form>
 
+        <section class="settings-section">
+            <h2>Spam check</h2>
+            <p class="settings-note">OpenRouter の API キーと、スパム判定に使うモデルを登録します。スパム判定の処理は準備中です。</p>
+
+            @for(options <- output.spamCheck.modelOptions) {
+                <form class="settings-form" method="post" action="/user-settings/spam-check">
+                    @helper.CSRF.formField
+
+                    <fieldset class="settings-fieldset">
+                        <label class="settings-field">
+                            <span>OpenRouter API キー</span>
+                            <input type="password" name="openRouterApiKey" autocomplete="off" placeholder="@if(output.spamCheck.apiKeyRegistered) {登録済み（変更する場合だけ入力）} else {sk-or-...}">
+                        </label>
+
+                        <label class="settings-field">
+                            <span>判定に使うモデル（1 日の最大費用の目安）</span>
+                            <select name="spamCheckModelCode">
+                                @if(!options.exists(_.code == output.spamCheck.selectedModelCode)) {
+                                    <option value="@output.spamCheck.selectedModelCode" selected>@output.spamCheck.selectedModelCode（一覧にないモデル）</option>
+                                }
+                                @for(option <- options) {
+                                    <option value="@option.code" @if(option.code == output.spamCheck.selectedModelCode) {selected}>@option.name（@option.estimatedDailyMaxCostLabel）</option>
+                                }
+                            </select>
+                        </label>
+
+                        <p class="settings-note">判定の精度を確認しているのは Claude Opus 5.6 だけです。費用の目安は、1 件あたり入力 2,000 トークン、出力 500 トークン、1 日 50 件と仮定した値で、OpenRouter の手数料を含みません。</p>
+                    </fieldset>
+
+                    <div class="settings-actions">
+                        <button class="primary-action" type="submit">保存</button>
+                    </div>
+                </form>
+            }
+
+            @if(output.spamCheck.modelOptions.isEmpty) {
+                <p class="flash-message is-error">OpenRouter のモデル一覧を取得できませんでした。時間をおいて再度お試しください。</p>
+            }
+
+            @if(output.spamCheck.apiKeyRegistered) {
+                <form class="settings-delete-form" method="post" action="/user-settings/spam-check/delete">
+                    @helper.CSRF.formField
+                    <button class="secondary-action" type="submit">API キーを削除</button>
+                </form>
+            }
+        </section>
+
         <section class="settings-version">
             <h2>Version</h2>
             <p class="settings-static-value">@output.applicationVersion</p>

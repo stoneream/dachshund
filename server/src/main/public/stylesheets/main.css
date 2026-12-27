@@ -272,6 +272,48 @@ h1 {
   margin-top: 20px;
 }
 
+.settings-section {
+  margin-top: 36px;
+}
+
+.settings-section h2 {
+  margin: 0;
+  color: #17202a;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.settings-note {
+  margin: 12px 0 0;
+  color: #4a5560;
+  font-size: 0.92rem;
+}
+
+.settings-field {
+  display: grid;
+  gap: 8px;
+  color: #17202a;
+  font-weight: 700;
+}
+
+.settings-field input,
+.settings-field select {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  border: 1px solid #8996a1;
+  border-radius: 6px;
+  padding: 8px 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+}
+
+.settings-delete-form {
+  margin-top: 12px;
+}
+
 .settings-version {
   display: grid;
   gap: 12px;

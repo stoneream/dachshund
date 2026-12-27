@@ -39,6 +39,8 @@ flowchart TD
 | `GET` | `/spotify/track/detail/<track_id>` | [楽曲の基本情報と音響指標](spotify-track-detail.md)を表示する。 |
 | `GET` | `/user-settings` | ユーザー設定を表示する。             |
 | `POST` | `/user-settings` | ユーザー設定を保存する。             |
+| `POST` | `/user-settings/spam-check` | [スパム判定の設定](user-settings.md#スパム判定の設定)を保存する。 |
+| `POST` | `/user-settings/spam-check/delete` | [スパム判定の設定](user-settings.md#スパム判定の設定)を削除する。 |
 
 ## Cookie
 
