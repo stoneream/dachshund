@@ -69,15 +69,18 @@ class SpotifyArtistReleasesApiSpec extends AnyFeatureSpec with ScalaFutures {
           "release_date":"2026","release_date_precision":"year","label":"  Label  A ","genres":[],
           "copyrights":[{"text":"(C) 2026 Label A","type":"C"}],
           "external_ids":{"upc":"123456789012"},
+          "artists":[{"id":"$artistId","name":"Artist A"},{"id":"artist-b","name":"Artist B"}],
           "tracks":{"href":"https://api.spotify.com/v1/albums/$releaseId/tracks","limit":1,"offset":0,"total":2,
             "next":"https://api.spotify.com/v1/albums/$releaseId/tracks?offset=1&limit=1","previous":null,
             "items":[{"id":"track-1","name":"Track 1","uri":"spotify:track:track-1","disc_number":1,"track_number":1,
               "duration_ms":1000,"explicit":true,"is_playable":true,"preview_url":null,
+              "artists":[{"id":"$artistId","name":"Artist A"}],
               "external_urls":{"spotify":"https://open.spotify.com/track/track-1"}}]}}"""
       val tracksBody =
         s"""{"href":"https://api.spotify.com/v1/albums/$releaseId/tracks","limit":50,"offset":1,"total":2,"next":null,"previous":null,
           "items":[{"id":"track-2","name":"Track 2","uri":"spotify:track:track-2","disc_number":1,"track_number":2,
-            "duration_ms":2000,"explicit":false,"is_playable":false}]}"""
+            "duration_ms":2000,"explicit":false,"is_playable":false,
+            "artists":[{"id":"artist-c","name":"Artist C"}]}]}"""
       val summary = model.SpotifyArtistReleaseSummary(
         spotifyReleaseCode = releaseId,
         releaseName = "Summary Name",
@@ -101,6 +104,11 @@ class SpotifyArtistReleasesApiSpec extends AnyFeatureSpec with ScalaFutures {
         assert(release.labelName.contains("Label  A"))
         assert(release.upcCode.contains("123456789012"))
         assert(release.copyrightsJson.contains("""[{"text":"(C) 2026 Label A","type":"c"}]"""))
+        assert(release.credits.map(credit => (credit.spotifyArtistCode, credit.artistName)) == Seq((artistId, "Artist A"), ("artist-b", "Artist B")))
+        assert(
+          release.tracks.map(_.credits.map(credit => (credit.spotifyArtistCode, credit.artistName))) ==
+            Seq(Seq((artistId, "Artist A")), Seq(("artist-c", "Artist C")))
+        )
         assert(release.availableMarketsJson.isEmpty)
         assert(release.popularity.isEmpty)
         assert(release.totalTracksCount.contains(2))

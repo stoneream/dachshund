@@ -1,9 +1,9 @@
 package io.github.stoneream.dachshund.service.spotify.client.api.spotify_artist_release
 
 import io.circe.Json
-import io.github.stoneream.dachshund.service.spotify.client.api.spotify_artist_release.model.{SpotifyArtistRelease, SpotifyArtistReleaseSummary, SpotifyImage, SpotifyReleaseTrack}
+import io.github.stoneream.dachshund.service.spotify.client.api.spotify_artist_release.model.{SpotifyArtistCredit, SpotifyArtistRelease, SpotifyArtistReleaseSummary, SpotifyImage, SpotifyReleaseTrack}
 import se.michaelthelin.spotify.model_objects.miscellaneous.Restrictions
-import se.michaelthelin.spotify.model_objects.specification.{Album, AlbumSimplified, Copyright, ExternalId, ExternalUrl, Image, TrackSimplified}
+import se.michaelthelin.spotify.model_objects.specification.{Album, AlbumSimplified, ArtistSimplified, Copyright, ExternalId, ExternalUrl, Image, TrackSimplified}
 
 import scala.jdk.CollectionConverters.*
 
@@ -73,6 +73,7 @@ private[spotify_artist_release] object SpotifyArtistReleaseMapper {
       genresJson = nonEmptyJsonArray(Option(detail.getGenres).map(_.toSeq).getOrElse(Seq.empty).map(Json.fromString)),
       restrictionsJson = summary.restrictionsJson,
       popularity = Option.empty[Int],
+      credits = toCredits(detail.getArtists),
       tracks = tracks.flatMap(toReleaseTrack)
     )
   }
@@ -101,8 +102,19 @@ private[spotify_artist_release] object SpotifyArtistReleaseMapper {
         upcCode = Option.empty[String],
         availableMarketsJson = Option.empty[String],
         restrictionsJson = Option.empty[String],
-        popularity = Option.empty[Int]
+        popularity = Option.empty[Int],
+        credits = toCredits(track.getArtists)
       )
+    }
+
+  private def toCredits(artists: Array[ArtistSimplified]): Seq[SpotifyArtistCredit] =
+    Option(artists).map(_.toSeq).getOrElse(Seq.empty).flatMap { artist =>
+      Option(artist).flatMap(value => Option(value.getId)).map(_.trim).filter(_.nonEmpty).map { artistCode =>
+        SpotifyArtistCredit(
+          spotifyArtistCode = artistCode,
+          artistName = Option(artist.getName).getOrElse("")
+        )
+      }
     }
 
   private def spotifyUrl(externalUrl: ExternalUrl): Option[String] =

@@ -1,6 +1,6 @@
 package io.github.stoneream.dachshund.infra.db.writer
 
-import io.github.stoneream.dachshund.infra.db.generated.{ArtistReleaseDbRow, ReleaseTrackDbRow}
+import io.github.stoneream.dachshund.infra.db.generated.{ArtistReleaseCreditDbRow, ArtistReleaseDbRow, ReleaseTrackCreditDbRow, ReleaseTrackDbRow}
 import scalikejdbc.*
 
 import javax.inject.{Inject, Singleton}
@@ -221,6 +221,100 @@ class ArtistReleasesWriter @Inject() () {
         "restrictionsJson" -> row.restrictionsJson,
         "popularity" -> row.popularity,
         "syncedAt" -> row.syncedAt,
+        "createdAt" -> row.createdAt,
+        "updatedAt" -> row.updatedAt,
+        "deletedAt" -> row.deletedAt,
+        "createdUser" -> row.createdUser,
+        "updatedUser" -> row.updatedUser,
+        "deletedUser" -> row.deletedUser,
+        "deleted" -> row.deleted,
+        "lockVersion" -> row.lockVersion
+      )
+      .updateAndReturnGeneratedKey
+      .apply()
+
+  def writeArtistReleaseCredit(row: ArtistReleaseCreditDbRow)(using DBSession): Long =
+    sql"""
+      insert into artist_release_credit (
+        artist_release_id,
+        credit_order,
+        spotify_artist_code,
+        artist_name,
+        created_at,
+        updated_at,
+        deleted_at,
+        created_user,
+        updated_user,
+        deleted_user,
+        deleted,
+        lock_version
+      ) values (
+        {artistReleaseId},
+        {creditOrder},
+        {spotifyArtistCode},
+        {artistName},
+        {createdAt},
+        {updatedAt},
+        {deletedAt},
+        {createdUser},
+        {updatedUser},
+        {deletedUser},
+        {deleted},
+        {lockVersion}
+      )
+    """
+      .bindByName(
+        "artistReleaseId" -> row.artistReleaseId,
+        "creditOrder" -> row.creditOrder,
+        "spotifyArtistCode" -> row.spotifyArtistCode,
+        "artistName" -> row.artistName,
+        "createdAt" -> row.createdAt,
+        "updatedAt" -> row.updatedAt,
+        "deletedAt" -> row.deletedAt,
+        "createdUser" -> row.createdUser,
+        "updatedUser" -> row.updatedUser,
+        "deletedUser" -> row.deletedUser,
+        "deleted" -> row.deleted,
+        "lockVersion" -> row.lockVersion
+      )
+      .updateAndReturnGeneratedKey
+      .apply()
+
+  def writeReleaseTrackCredit(row: ReleaseTrackCreditDbRow)(using DBSession): Long =
+    sql"""
+      insert into release_track_credit (
+        release_track_id,
+        credit_order,
+        spotify_artist_code,
+        artist_name,
+        created_at,
+        updated_at,
+        deleted_at,
+        created_user,
+        updated_user,
+        deleted_user,
+        deleted,
+        lock_version
+      ) values (
+        {releaseTrackId},
+        {creditOrder},
+        {spotifyArtistCode},
+        {artistName},
+        {createdAt},
+        {updatedAt},
+        {deletedAt},
+        {createdUser},
+        {updatedUser},
+        {deletedUser},
+        {deleted},
+        {lockVersion}
+      )
+    """
+      .bindByName(
+        "releaseTrackId" -> row.releaseTrackId,
+        "creditOrder" -> row.creditOrder,
+        "spotifyArtistCode" -> row.spotifyArtistCode,
+        "artistName" -> row.artistName,
         "createdAt" -> row.createdAt,
         "updatedAt" -> row.updatedAt,
         "deletedAt" -> row.deletedAt,

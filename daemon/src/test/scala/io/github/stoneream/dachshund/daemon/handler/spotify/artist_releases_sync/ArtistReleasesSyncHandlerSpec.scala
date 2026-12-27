@@ -52,6 +52,18 @@ class ArtistReleasesSyncHandlerSpec extends AnyFeatureSpec with DaemonHandlerDat
       assert(artistReleaseRows() == Seq(ArtistReleaseRow("release-page", "artist-page", fixedNow, 0L)))
       assert(releaseTrackRows() == Seq(ReleaseTrackRow("release-page-track-1"), ReleaseTrackRow("release-page-track-2")))
       assert(
+        artistReleaseCreditRows() == Seq(
+          CreditRow("release-page", 1, "artist-page", "Release Artist"),
+          CreditRow("release-page", 2, "featured-artist", "Featured Artist")
+        )
+      )
+      assert(
+        releaseTrackCreditRows() == Seq(
+          CreditRow("release-page-track-1", 1, "release-page-track-1-artist", "Artist of release-page-track-1"),
+          CreditRow("release-page-track-2", 1, "release-page-track-2-artist", "Artist of release-page-track-2")
+        )
+      )
+      assert(
         artistReleaseQueueRows() == Seq(
           ArtistReleaseQueueRow(
             spotifyArtistCode = "artist-page",
@@ -128,6 +140,7 @@ class ArtistReleasesSyncHandlerSpec extends AnyFeatureSpec with DaemonHandlerDat
 
       assert(artistReleaseRows().map(_.spotifyReleaseCode) == Seq("release-existing"))
       assert(releaseTrackRows().isEmpty)
+      assert(artistReleaseCreditRows().isEmpty)
       assert(
         artistReleaseQueueRows().map(row => (row.spotifyArtistCode, row.status, row.nextOffset)) ==
           Seq(("artist-existing", QueueJobStatus.Scheduled.dbValue, 20))
@@ -330,6 +343,32 @@ class ArtistReleasesSyncHandlerSpec extends AnyFeatureSpec with DaemonHandlerDat
         .apply()
     }
 
+  private def artistReleaseCreditRows(): Seq[CreditRow] =
+    databaseTransaction.readOnly(DatabaseRole.Master) { implicit session =>
+      sql"""
+        select ar.spotify_release_code, c.credit_order, c.spotify_artist_code, c.artist_name
+        from artist_release_credit c
+          inner join artist_release ar on ar.id = c.artist_release_id
+        order by ar.spotify_release_code asc, c.credit_order asc
+      """
+        .map(rs => CreditRow(rs.string("spotify_release_code"), rs.int("credit_order"), rs.string("spotify_artist_code"), rs.string("artist_name")))
+        .list
+        .apply()
+    }
+
+  private def releaseTrackCreditRows(): Seq[CreditRow] =
+    databaseTransaction.readOnly(DatabaseRole.Master) { implicit session =>
+      sql"""
+        select rt.spotify_track_code, c.credit_order, c.spotify_artist_code, c.artist_name
+        from release_track_credit c
+          inner join release_track rt on rt.id = c.release_track_id
+        order by rt.spotify_track_code asc, c.credit_order asc
+      """
+        .map(rs => CreditRow(rs.string("spotify_track_code"), rs.int("credit_order"), rs.string("spotify_artist_code"), rs.string("artist_name")))
+        .list
+        .apply()
+    }
+
   private def artistReleaseQueueRows(): Seq[ArtistReleaseQueueRow] =
     databaseTransaction.readOnly(DatabaseRole.Master) { implicit session =>
       sql"""
@@ -377,6 +416,7 @@ class ArtistReleasesSyncHandlerSpec extends AnyFeatureSpec with DaemonHandlerDat
   )
 
   private final case class ReleaseTrackRow(spotifyTrackCode: String)
+  private final case class CreditRow(ownerCode: String, creditOrder: Int, spotifyArtistCode: String, artistName: String)
 
   private final case class ArtistReleaseQueueRow(
       spotifyArtistCode: String,

@@ -332,6 +332,175 @@
       "def": "CREATE TABLE `artist_release` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `spotify_release_code` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'SpotifyリリースID',\n  `source_spotify_artist_code` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '取得元SpotifyアーティストID',\n  `release_name` varchar(1024) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'リリース名',\n  `release_type` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'アプリ内リリース種別(ALBUM, EP, SINGLE)',\n  `album_type` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'Spotify album_type',\n  `album_group` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Spotify album_group(Spotify Web API で非推奨となり取得を停止したため、停止後に登録した行は NULL)',\n  `spotify_release_uri` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'SpotifyリリースURI',\n  `spotify_url` varchar(2048) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'Spotify URL',\n  `href` varchar(2048) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'Spotify Web API URL',\n  `primary_image_url` varchar(2048) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '代表画像URL',\n  `primary_image_height` int DEFAULT NULL COMMENT '代表画像高さ',\n  `primary_image_width` int DEFAULT NULL COMMENT '代表画像幅',\n  `images_json` json DEFAULT NULL COMMENT 'Spotify画像一覧JSON',\n  `release_date_text` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'リリース日文字列',\n  `release_date_precision` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'リリース日精度',\n  `release_date_at` datetime DEFAULT NULL COMMENT 'リリース日',\n  `total_tracks_count` int DEFAULT NULL COMMENT '総トラック数',\n  `label_name` varchar(512) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'レーベル名',\n  `normalized_label_name` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '正規化レーベル名',\n  `external_ids_json` json DEFAULT NULL COMMENT 'Spotify外部ID JSON',\n  `upc_code` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'UPCコード',\n  `ean_code` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'EANコード',\n  `isrc_code` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'ISRCコード',\n  `copyrights_json` json DEFAULT NULL COMMENT 'Spotify著作権情報JSON',\n  `available_markets_json` json DEFAULT NULL COMMENT 'Spotify提供国一覧JSON(Spotify Web API で非推奨となり取得を停止したため、停止後に登録した行は NULL)',\n  `genres_json` json DEFAULT NULL COMMENT 'Spotifyジャンル一覧JSON',\n  `restrictions_json` json DEFAULT NULL COMMENT 'Spotify制限情報JSON',\n  `popularity` int DEFAULT NULL COMMENT 'Spotify人気度(Spotify Web API で非推奨となり取得を停止したため、停止後に登録した行は NULL)',\n  `synced_at` datetime DEFAULT NULL COMMENT '同期日時',\n  `created_at` datetime NOT NULL COMMENT '作成日時',\n  `updated_at` datetime NOT NULL COMMENT '更新日時',\n  `deleted_at` datetime DEFAULT NULL COMMENT '削除日時',\n  `created_user` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '作成者',\n  `updated_user` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '更新者',\n  `deleted_user` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '削除者',\n  `deleted` bigint NOT NULL DEFAULT '0' COMMENT '論理削除フラグ(0=有効、1=無効)',\n  `lock_version` bigint NOT NULL DEFAULT '0' COMMENT '楽観ロックバージョン',\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `id` (`id`),\n  UNIQUE KEY `uq_artist_release_release` (`spotify_release_code`),\n  KEY `idx_artist_release_source_artist` (`source_spotify_artist_code`,`deleted`),\n  KEY `idx_artist_release_release_date` (`deleted`,`release_date_at`),\n  KEY `idx_artist_release_label` (`normalized_label_name`,`deleted`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='アーティストリリース'"
     },
     {
+      "name": "artist_release_credit",
+      "type": "BASE TABLE",
+      "comment": "アーティストリリース名義",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint unsigned",
+          "nullable": false,
+          "extra_def": "auto_increment"
+        },
+        {
+          "name": "artist_release_id",
+          "type": "bigint unsigned",
+          "nullable": false,
+          "comment": "アーティストリリースID"
+        },
+        {
+          "name": "credit_order",
+          "type": "int",
+          "nullable": false,
+          "comment": "名義の並び順(1始まり)"
+        },
+        {
+          "name": "spotify_artist_code",
+          "type": "varchar(255)",
+          "nullable": false,
+          "comment": "SpotifyアーティストID"
+        },
+        {
+          "name": "artist_name",
+          "type": "varchar(512)",
+          "nullable": false,
+          "default": "",
+          "comment": "アーティスト名"
+        },
+        {
+          "name": "created_at",
+          "type": "datetime",
+          "nullable": false,
+          "comment": "作成日時"
+        },
+        {
+          "name": "updated_at",
+          "type": "datetime",
+          "nullable": false,
+          "comment": "更新日時"
+        },
+        {
+          "name": "deleted_at",
+          "type": "datetime",
+          "nullable": true,
+          "comment": "削除日時"
+        },
+        {
+          "name": "created_user",
+          "type": "varchar(255)",
+          "nullable": false,
+          "comment": "作成者"
+        },
+        {
+          "name": "updated_user",
+          "type": "varchar(255)",
+          "nullable": false,
+          "comment": "更新者"
+        },
+        {
+          "name": "deleted_user",
+          "type": "varchar(255)",
+          "nullable": false,
+          "default": "",
+          "comment": "削除者"
+        },
+        {
+          "name": "deleted",
+          "type": "bigint",
+          "nullable": false,
+          "default": "0",
+          "comment": "論理削除フラグ(0=有効、1=無効)"
+        },
+        {
+          "name": "lock_version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "0",
+          "comment": "楽観ロックバージョン"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "idx_artist_release_credit_artist",
+          "def": "KEY idx_artist_release_credit_artist (spotify_artist_code, deleted) USING BTREE",
+          "table": "artist_release_credit",
+          "columns": [
+            "spotify_artist_code",
+            "deleted"
+          ]
+        },
+        {
+          "name": "PRIMARY",
+          "def": "PRIMARY KEY (id) USING BTREE",
+          "table": "artist_release_credit",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "id",
+          "def": "UNIQUE KEY id (id) USING BTREE",
+          "table": "artist_release_credit",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "uq_artist_release_credit_release_order",
+          "def": "UNIQUE KEY uq_artist_release_credit_release_order (artist_release_id, credit_order) USING BTREE",
+          "table": "artist_release_credit",
+          "columns": [
+            "artist_release_id",
+            "credit_order"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "fk_artist_release_credit_artist_release_id",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (artist_release_id) REFERENCES artist_release (id)",
+          "table": "artist_release_credit",
+          "referenced_table": "artist_release",
+          "columns": [
+            "artist_release_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "id",
+          "type": "UNIQUE",
+          "def": "UNIQUE KEY id (id)",
+          "table": "artist_release_credit",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "PRIMARY",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "artist_release_credit",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "uq_artist_release_credit_release_order",
+          "type": "UNIQUE",
+          "def": "UNIQUE KEY uq_artist_release_credit_release_order (artist_release_id, credit_order)",
+          "table": "artist_release_credit",
+          "columns": [
+            "artist_release_id",
+            "credit_order"
+          ]
+        }
+      ],
+      "def": "CREATE TABLE `artist_release_credit` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `artist_release_id` bigint unsigned NOT NULL COMMENT 'アーティストリリースID',\n  `credit_order` int NOT NULL COMMENT '名義の並び順(1始まり)',\n  `spotify_artist_code` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'SpotifyアーティストID',\n  `artist_name` varchar(512) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'アーティスト名',\n  `created_at` datetime NOT NULL COMMENT '作成日時',\n  `updated_at` datetime NOT NULL COMMENT '更新日時',\n  `deleted_at` datetime DEFAULT NULL COMMENT '削除日時',\n  `created_user` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '作成者',\n  `updated_user` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '更新者',\n  `deleted_user` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '削除者',\n  `deleted` bigint NOT NULL DEFAULT '0' COMMENT '論理削除フラグ(0=有効、1=無効)',\n  `lock_version` bigint NOT NULL DEFAULT '0' COMMENT '楽観ロックバージョン',\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `id` (`id`),\n  UNIQUE KEY `uq_artist_release_credit_release_order` (`artist_release_id`,`credit_order`),\n  KEY `idx_artist_release_credit_artist` (`spotify_artist_code`,`deleted`),\n  CONSTRAINT `fk_artist_release_credit_artist_release_id` FOREIGN KEY (`artist_release_id`) REFERENCES `artist_release` (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='アーティストリリース名義'"
+    },
+    {
       "name": "artist_release_sync_queue",
       "type": "BASE TABLE",
       "comment": "アーティストリリース同期キュー",
@@ -1589,6 +1758,175 @@
         }
       ],
       "def": "CREATE TABLE `release_track` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `artist_release_id` bigint unsigned NOT NULL COMMENT 'アーティストリリースID',\n  `spotify_track_code` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'SpotifyトラックID',\n  `track_name` varchar(1024) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'トラック名',\n  `spotify_track_uri` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'SpotifyトラックURI',\n  `spotify_url` varchar(2048) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'Spotify URL',\n  `href` varchar(2048) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'Spotify Web API URL',\n  `disc_number` int NOT NULL DEFAULT '0' COMMENT 'ディスク番号',\n  `track_number` int NOT NULL DEFAULT '0' COMMENT 'トラック番号',\n  `duration_ms` int DEFAULT NULL COMMENT '再生時間ミリ秒',\n  `explicit` bigint DEFAULT NULL COMMENT 'Explicitフラグ(0=無効、1=有効)',\n  `is_playable` bigint DEFAULT NULL COMMENT '再生可能フラグ(0=無効、1=有効)',\n  `is_local` bigint DEFAULT NULL COMMENT 'ローカルトラックフラグ(0=無効、1=有効)',\n  `linked_from_spotify_track_code` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '置換元SpotifyトラックID(Spotify Web API で非推奨となり取得を停止したため、停止後に登録した行は NULL)',\n  `linked_from_spotify_track_uri` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '置換元SpotifyトラックURI(Spotify Web API で非推奨となり取得を停止したため、停止後に登録した行は NULL)',\n  `preview_url` varchar(2048) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'SpotifyプレビューURL',\n  `external_ids_json` json DEFAULT NULL COMMENT 'Spotify外部ID JSON',\n  `isrc_code` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'ISRCコード',\n  `ean_code` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'EANコード',\n  `upc_code` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'UPCコード',\n  `available_markets_json` json DEFAULT NULL COMMENT 'Spotify提供国一覧JSON(Spotify Web API で非推奨となり取得を停止したため、停止後に登録した行は NULL)',\n  `restrictions_json` json DEFAULT NULL COMMENT 'Spotify制限情報JSON',\n  `popularity` int DEFAULT NULL COMMENT 'Spotify人気度',\n  `synced_at` datetime DEFAULT NULL COMMENT '同期日時',\n  `created_at` datetime NOT NULL COMMENT '作成日時',\n  `updated_at` datetime NOT NULL COMMENT '更新日時',\n  `deleted_at` datetime DEFAULT NULL COMMENT '削除日時',\n  `created_user` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '作成者',\n  `updated_user` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '更新者',\n  `deleted_user` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '削除者',\n  `deleted` bigint NOT NULL DEFAULT '0' COMMENT '論理削除フラグ(0=有効、1=無効)',\n  `lock_version` bigint NOT NULL DEFAULT '0' COMMENT '楽観ロックバージョン',\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `id` (`id`),\n  UNIQUE KEY `uq_release_track_release_track` (`artist_release_id`,`spotify_track_code`),\n  KEY `idx_release_track_track_code` (`spotify_track_code`),\n  KEY `idx_release_track_order` (`artist_release_id`,`disc_number`,`track_number`),\n  CONSTRAINT `fk_release_track_artist_release_id` FOREIGN KEY (`artist_release_id`) REFERENCES `artist_release` (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='リリーストラック'"
+    },
+    {
+      "name": "release_track_credit",
+      "type": "BASE TABLE",
+      "comment": "リリーストラック名義",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint unsigned",
+          "nullable": false,
+          "extra_def": "auto_increment"
+        },
+        {
+          "name": "release_track_id",
+          "type": "bigint unsigned",
+          "nullable": false,
+          "comment": "リリーストラックID"
+        },
+        {
+          "name": "credit_order",
+          "type": "int",
+          "nullable": false,
+          "comment": "名義の並び順(1始まり)"
+        },
+        {
+          "name": "spotify_artist_code",
+          "type": "varchar(255)",
+          "nullable": false,
+          "comment": "SpotifyアーティストID"
+        },
+        {
+          "name": "artist_name",
+          "type": "varchar(512)",
+          "nullable": false,
+          "default": "",
+          "comment": "アーティスト名"
+        },
+        {
+          "name": "created_at",
+          "type": "datetime",
+          "nullable": false,
+          "comment": "作成日時"
+        },
+        {
+          "name": "updated_at",
+          "type": "datetime",
+          "nullable": false,
+          "comment": "更新日時"
+        },
+        {
+          "name": "deleted_at",
+          "type": "datetime",
+          "nullable": true,
+          "comment": "削除日時"
+        },
+        {
+          "name": "created_user",
+          "type": "varchar(255)",
+          "nullable": false,
+          "comment": "作成者"
+        },
+        {
+          "name": "updated_user",
+          "type": "varchar(255)",
+          "nullable": false,
+          "comment": "更新者"
+        },
+        {
+          "name": "deleted_user",
+          "type": "varchar(255)",
+          "nullable": false,
+          "default": "",
+          "comment": "削除者"
+        },
+        {
+          "name": "deleted",
+          "type": "bigint",
+          "nullable": false,
+          "default": "0",
+          "comment": "論理削除フラグ(0=有効、1=無効)"
+        },
+        {
+          "name": "lock_version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "0",
+          "comment": "楽観ロックバージョン"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "idx_release_track_credit_artist",
+          "def": "KEY idx_release_track_credit_artist (spotify_artist_code, deleted) USING BTREE",
+          "table": "release_track_credit",
+          "columns": [
+            "spotify_artist_code",
+            "deleted"
+          ]
+        },
+        {
+          "name": "PRIMARY",
+          "def": "PRIMARY KEY (id) USING BTREE",
+          "table": "release_track_credit",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "id",
+          "def": "UNIQUE KEY id (id) USING BTREE",
+          "table": "release_track_credit",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "uq_release_track_credit_track_order",
+          "def": "UNIQUE KEY uq_release_track_credit_track_order (release_track_id, credit_order) USING BTREE",
+          "table": "release_track_credit",
+          "columns": [
+            "release_track_id",
+            "credit_order"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "fk_release_track_credit_release_track_id",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (release_track_id) REFERENCES release_track (id)",
+          "table": "release_track_credit",
+          "referenced_table": "release_track",
+          "columns": [
+            "release_track_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "id",
+          "type": "UNIQUE",
+          "def": "UNIQUE KEY id (id)",
+          "table": "release_track_credit",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "PRIMARY",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "release_track_credit",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "uq_release_track_credit_track_order",
+          "type": "UNIQUE",
+          "def": "UNIQUE KEY uq_release_track_credit_track_order (release_track_id, credit_order)",
+          "table": "release_track_credit",
+          "columns": [
+            "release_track_id",
+            "credit_order"
+          ]
+        }
+      ],
+      "def": "CREATE TABLE `release_track_credit` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `release_track_id` bigint unsigned NOT NULL COMMENT 'リリーストラックID',\n  `credit_order` int NOT NULL COMMENT '名義の並び順(1始まり)',\n  `spotify_artist_code` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'SpotifyアーティストID',\n  `artist_name` varchar(512) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'アーティスト名',\n  `created_at` datetime NOT NULL COMMENT '作成日時',\n  `updated_at` datetime NOT NULL COMMENT '更新日時',\n  `deleted_at` datetime DEFAULT NULL COMMENT '削除日時',\n  `created_user` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '作成者',\n  `updated_user` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '更新者',\n  `deleted_user` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '削除者',\n  `deleted` bigint NOT NULL DEFAULT '0' COMMENT '論理削除フラグ(0=有効、1=無効)',\n  `lock_version` bigint NOT NULL DEFAULT '0' COMMENT '楽観ロックバージョン',\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `id` (`id`),\n  UNIQUE KEY `uq_release_track_credit_track_order` (`release_track_id`,`credit_order`),\n  KEY `idx_release_track_credit_artist` (`spotify_artist_code`,`deleted`),\n  CONSTRAINT `fk_release_track_credit_release_track_id` FOREIGN KEY (`release_track_id`) REFERENCES `release_track` (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='リリーストラック名義'"
     },
     {
       "name": "user",
@@ -3454,6 +3792,19 @@
   ],
   "relations": [
     {
+      "table": "artist_release_credit",
+      "columns": [
+        "artist_release_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "artist_release",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (artist_release_id) REFERENCES artist_release (id)"
+    },
+    {
       "table": "blocked_label",
       "columns": [
         "user_id"
@@ -3491,6 +3842,19 @@
       ],
       "parent_cardinality": "exactly_one",
       "def": "FOREIGN KEY (artist_release_id) REFERENCES artist_release (id)"
+    },
+    {
+      "table": "release_track_credit",
+      "columns": [
+        "release_track_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "release_track",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (release_track_id) REFERENCES release_track (id)"
     },
     {
       "table": "user_followed_artist",

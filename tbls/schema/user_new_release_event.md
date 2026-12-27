@@ -95,6 +95,7 @@ erDiagram
 "user_spotify_auth" |o--|| "user" : ""
 "user_spotify_authorization" |o--|| "user" : ""
 "user_new_release_event" }o--|| "artist_release" : ""
+"artist_release_credit" }o--|| "artist_release" : ""
 "release_track" }o--|| "artist_release" : ""
 
 "user_new_release_event" {
@@ -324,6 +325,21 @@ erDiagram
   json restrictions_json "Spotify制限情報JSON"
   int popularity "Spotify人気度(Spotify Web API で非推奨となり取得を停止したため、停止後に登録した行は NULL)"
   datetime synced_at "同期日時"
+  datetime created_at "作成日時"
+  datetime updated_at "更新日時"
+  datetime deleted_at "削除日時"
+  varchar_255_ created_user "作成者"
+  varchar_255_ updated_user "更新者"
+  varchar_255_ deleted_user "削除者"
+  bigint deleted "論理削除フラグ(0=有効、1=無効)"
+  bigint lock_version "楽観ロックバージョン"
+}
+"artist_release_credit" {
+  bigint_unsigned id PK ""
+  bigint_unsigned artist_release_id FK "アーティストリリースID"
+  int credit_order "名義の並び順(1始まり)"
+  varchar_255_ spotify_artist_code "SpotifyアーティストID"
+  varchar_512_ artist_name "アーティスト名"
   datetime created_at "作成日時"
   datetime updated_at "更新日時"
   datetime deleted_at "削除日時"

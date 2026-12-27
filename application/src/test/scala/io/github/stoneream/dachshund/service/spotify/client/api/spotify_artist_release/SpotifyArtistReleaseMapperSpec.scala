@@ -1,9 +1,9 @@
 package io.github.stoneream.dachshund.service.spotify.client.api.spotify_artist_release
 
-import io.github.stoneream.dachshund.service.spotify.client.api.spotify_artist_release.model.SpotifyArtistReleaseSummary
+import io.github.stoneream.dachshund.service.spotify.client.api.spotify_artist_release.model.{SpotifyArtistCredit, SpotifyArtistReleaseSummary}
 import org.scalatest.featurespec.AnyFeatureSpec
 import se.michaelthelin.spotify.enums.{AlbumType, ReleaseDatePrecision}
-import se.michaelthelin.spotify.model_objects.specification.{Album, AlbumSimplified, Image, TrackSimplified}
+import se.michaelthelin.spotify.model_objects.specification.{Album, AlbumSimplified, ArtistSimplified, Image, TrackSimplified}
 
 class SpotifyArtistReleaseMapperSpec extends AnyFeatureSpec {
   Feature("Spotify artist release mapping") {
@@ -55,6 +55,11 @@ class SpotifyArtistReleaseMapperSpec extends AnyFeatureSpec {
         .setId("detail-release")
         .setAlbumType(AlbumType.ALBUM)
         .setLabel("  Label   Name  ")
+        .setArtists(
+          new ArtistSimplified.Builder().setId("artist-1").setName("Artist 1").build(),
+          new ArtistSimplified.Builder().setName("No ID").build(),
+          new ArtistSimplified.Builder().setId("artist-2").build()
+        )
         .build()
       val track = new TrackSimplified.Builder()
         .setId("track-1")
@@ -87,6 +92,8 @@ class SpotifyArtistReleaseMapperSpec extends AnyFeatureSpec {
       assert(result.tracks.head.isPlayable.contains(0L))
       assert(result.tracks.head.linkedFromSpotifyTrackCode.isEmpty)
       assert(result.tracks.head.availableMarketsJson.isEmpty)
+      assert(result.credits == Seq(SpotifyArtistCredit("artist-1", "Artist 1"), SpotifyArtistCredit("artist-2", "")))
+      assert(result.tracks.head.credits.isEmpty)
     }
   }
 }

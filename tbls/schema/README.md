@@ -5,12 +5,14 @@
 | Name | Columns | Comment | Type |
 | ---- | ------- | ------- | ---- |
 | [artist_release](artist_release.md) | 38 | アーティストリリース | BASE TABLE |
+| [artist_release_credit](artist_release_credit.md) | 13 | アーティストリリース名義 | BASE TABLE |
 | [artist_release_sync_queue](artist_release_sync_queue.md) | 24 | アーティストリリース同期キュー | BASE TABLE |
 | [blocked_label](blocked_label.md) | 14 | 新着リリース除外レーベル | BASE TABLE |
 | [external_auth_request](external_auth_request.md) | 21 | 外部認証要求 | BASE TABLE |
 | [flyway_schema_history](flyway_schema_history.md) | 10 |  | BASE TABLE |
 | [followed_artist_sync_queue](followed_artist_sync_queue.md) | 22 | フォロー中アーティスト同期キュー | BASE TABLE |
 | [release_track](release_track.md) | 32 | リリーストラック | BASE TABLE |
+| [release_track_credit](release_track_credit.md) | 13 | リリーストラック名義 | BASE TABLE |
 | [user](user.md) | 13 | アプリケーションユーザー | BASE TABLE |
 | [user_followed_artist](user_followed_artist.md) | 25 | ユーザー別フォロー中アーティスト | BASE TABLE |
 | [user_new_release_event](user_new_release_event.md) | 15 | ユーザー別新着リリース履歴 | BASE TABLE |
@@ -26,9 +28,11 @@
 ```mermaid
 erDiagram
 
+"artist_release_credit" }o--|| "artist_release" : ""
 "blocked_label" }o--|| "user" : ""
 "followed_artist_sync_queue" }o--|| "user" : ""
 "release_track" }o--|| "artist_release" : ""
+"release_track_credit" }o--|| "release_track" : ""
 "user_followed_artist" }o--|| "user" : ""
 "user_new_release_event" }o--|| "artist_release" : ""
 "user_new_release_event" }o--|| "user" : ""
@@ -71,6 +75,21 @@ erDiagram
   json restrictions_json "Spotify制限情報JSON"
   int popularity "Spotify人気度(Spotify Web API で非推奨となり取得を停止したため、停止後に登録した行は NULL)"
   datetime synced_at "同期日時"
+  datetime created_at "作成日時"
+  datetime updated_at "更新日時"
+  datetime deleted_at "削除日時"
+  varchar_255_ created_user "作成者"
+  varchar_255_ updated_user "更新者"
+  varchar_255_ deleted_user "削除者"
+  bigint deleted "論理削除フラグ(0=有効、1=無効)"
+  bigint lock_version "楽観ロックバージョン"
+}
+"artist_release_credit" {
+  bigint_unsigned id PK ""
+  bigint_unsigned artist_release_id FK "アーティストリリースID"
+  int credit_order "名義の並び順(1始まり)"
+  varchar_255_ spotify_artist_code "SpotifyアーティストID"
+  varchar_512_ artist_name "アーティスト名"
   datetime created_at "作成日時"
   datetime updated_at "更新日時"
   datetime deleted_at "削除日時"
@@ -206,6 +225,21 @@ erDiagram
   json restrictions_json "Spotify制限情報JSON"
   int popularity "Spotify人気度"
   datetime synced_at "同期日時"
+  datetime created_at "作成日時"
+  datetime updated_at "更新日時"
+  datetime deleted_at "削除日時"
+  varchar_255_ created_user "作成者"
+  varchar_255_ updated_user "更新者"
+  varchar_255_ deleted_user "削除者"
+  bigint deleted "論理削除フラグ(0=有効、1=無効)"
+  bigint lock_version "楽観ロックバージョン"
+}
+"release_track_credit" {
+  bigint_unsigned id PK ""
+  bigint_unsigned release_track_id FK "リリーストラックID"
+  int credit_order "名義の並び順(1始まり)"
+  varchar_255_ spotify_artist_code "SpotifyアーティストID"
+  varchar_512_ artist_name "アーティスト名"
   datetime created_at "作成日時"
   datetime updated_at "更新日時"
   datetime deleted_at "削除日時"

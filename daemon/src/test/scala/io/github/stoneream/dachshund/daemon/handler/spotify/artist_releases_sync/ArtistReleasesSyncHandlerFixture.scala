@@ -9,7 +9,7 @@ import io.github.stoneream.dachshund.infra.db.ex.{ArtistReleaseSource, ArtistRel
 import io.github.stoneream.dachshund.infra.db.generated.UserFollowedArtistDbRow
 import io.github.stoneream.dachshund.lib.datetime.BusinessDateTime
 import io.github.stoneream.dachshund.model.QueueJobStatus
-import io.github.stoneream.dachshund.service.spotify.client.api.spotify_artist_release.model.{SpotifyArtistRelease, SpotifyArtistReleaseSummary, SpotifyArtistReleaseSummaryPage, SpotifyImage, SpotifyReleaseTrack}
+import io.github.stoneream.dachshund.service.spotify.client.api.spotify_artist_release.model.{SpotifyArtistCredit, SpotifyArtistRelease, SpotifyArtistReleaseSummary, SpotifyArtistReleaseSummaryPage, SpotifyImage, SpotifyReleaseTrack}
 
 import java.time.LocalDate
 
@@ -485,6 +485,10 @@ object ArtistReleasesSyncHandlerFixture {
       genresJson = None,
       restrictionsJson = None,
       popularity = Some(50),
+      credits = Seq(
+        SpotifyArtistCredit(spotifyArtistCode = spotifyArtistCode, artistName = "Release Artist"),
+        SpotifyArtistCredit(spotifyArtistCode = "featured-artist", artistName = "Featured Artist")
+      ),
       tracks = tracks
     )
 
@@ -525,6 +529,7 @@ object ArtistReleasesSyncHandlerFixture {
       upcCode = None,
       availableMarketsJson = None,
       restrictionsJson = None,
-      popularity = None
+      popularity = None,
+      credits = Seq(SpotifyArtistCredit(spotifyArtistCode = s"$spotifyTrackCode-artist", artistName = s"Artist of $spotifyTrackCode"))
     )
 }

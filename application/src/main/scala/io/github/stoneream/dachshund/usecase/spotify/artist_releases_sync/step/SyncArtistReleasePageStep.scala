@@ -1,7 +1,9 @@
 package io.github.stoneream.dachshund.usecase.spotify.artist_releases_sync.step
 
 import com.google.inject.{Inject, Singleton}
+import io.github.stoneream.dachshund.infra.db.ex.ArtistReleaseCreditDbRowSyntax.*
 import io.github.stoneream.dachshund.infra.db.ex.ArtistReleaseDbRowSyntax.*
+import io.github.stoneream.dachshund.infra.db.ex.ReleaseTrackCreditDbRowSyntax.*
 import io.github.stoneream.dachshund.infra.db.ex.ReleaseTrackDbRowSyntax.*
 import io.github.stoneream.dachshund.infra.db.reader.artist_releases_sync.ArtistReleasesReader
 import io.github.stoneream.dachshund.infra.db.transaction.{DatabaseRole, DatabaseTransaction}
@@ -51,10 +53,17 @@ private[artist_releases_sync] class SyncArtistReleasePageStep @Inject() (
   private def writeRelease(
       release: SpotifyArtistRelease,
       now: BusinessDateTime
-  )(using DBSession): Long =
-    artistReleasesWriter.write(
+  )(using DBSession): Long = {
+    val artistReleaseId = artistReleasesWriter.write(
       release.toArtistReleaseDbRow(now)
     )
+    release.credits.zipWithIndex.foreach { case (credit, index) =>
+      artistReleasesWriter.writeArtistReleaseCredit(
+        credit.toArtistReleaseCreditDbRow(artistReleaseId, creditOrder = index + 1, now)
+      )
+    }
+    artistReleaseId
+  }
 
   private def writeTracks(
       artistReleaseId: Long,
@@ -62,8 +71,13 @@ private[artist_releases_sync] class SyncArtistReleasePageStep @Inject() (
       now: BusinessDateTime
   )(using DBSession): Unit =
     release.tracks.foreach { track =>
-      artistReleasesWriter.writeReleaseTrack(
+      val releaseTrackId = artistReleasesWriter.writeReleaseTrack(
         track.toReleaseTrackDbRow(artistReleaseId, now)
       )
+      track.credits.zipWithIndex.foreach { case (credit, index) =>
+        artistReleasesWriter.writeReleaseTrackCredit(
+          credit.toReleaseTrackCreditDbRow(releaseTrackId, creditOrder = index + 1, now)
+        )
+      }
     }
 }

@@ -34,5 +34,6 @@ final case class SpotifyArtistRelease(
     restrictionsJson: Option[String],
     // popularity は Spotify Web API の仕様で非推奨となり spotify-web-api-java 10.0.0 で取得できなくなったため常に None。DB カラムを残すため項目は維持する
     popularity: Option[Int],
+    credits: Seq[SpotifyArtistCredit],
     tracks: Seq[SpotifyReleaseTrack]
 )
