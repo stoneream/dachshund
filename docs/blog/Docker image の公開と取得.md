@@ -4,64 +4,31 @@ title: Docker image の公開と取得
 
 ## 目的
 
-この文書は、Dachshund の server / daemon を Dockerイメージ としてビルドする手順を記す。
-Dockerイメージは sbt-native-packager の Docker 設定と GitHub Actions の `Release` ワークフローとする。
-
-## イメージについて
-
-server と daemon は別イメージとして扱う。
-
-| module | image | port |
-| --- | --- | --- |
-| `server` | `ghcr.io/stoneream/dachshund-server:<tag>` | `9000` |
-| `daemon` | `ghcr.io/stoneream/dachshund-daemon:<tag>` | なし |
+この文書は、Dachshund の server / daemon の Docker イメージをリリースする手順と、その設計判断を記す。
 
 runtime の環境変数は [環境変数](環境変数.md) を参照する。
 
-### ベースイメージ
+## ベースイメージ
 
-server と daemon のベースイメージは、`docker/base-image/Dockerfile` の `FROM` 行で digest を指定して固定する。
-`build.sbt` はこの行を読み、`dockerBaseImage` に設定する。
-これは、意図しないベースイメージの変更を防ぎ、変更の履歴を Git に残すためである。
+意図しない変更を防ぎ、変更の履歴を Git に残すため、ベースイメージは digest で固定する。
 
-Dependabot は週に 1 回、Java 21 の範囲で digest を更新する PR を作る。
-CI はイメージをビルドしないため、PR をマージする前に手元でイメージをビルドし、起動を確認する。
-マージした内容は、次のリリースから反映される。
-
-タグは `21` とし、`21.0.13.1` のような詳細なタグは使わない。
-Dependabot がタグの番号を比較するときに、古い版を新しいと判定することがあるためである。
-
-Java のメジャーバージョンを上げる PR は作られない。
-上げる場合は、`.mise.toml` や `build.sbt` の Java のバージョンと揃えて手動で変更する。
+CI はイメージをビルドしない。
+Dependabot が作るベースイメージの更新 PR は、マージする前に手元でイメージをビルドし、起動を確認する。
 
 ## リリース
 
-GHCR への publish は GitHub Actions の `Release` workflow を実行する。
+GitHub Actions の `Release` ワークフローを手動で実行する。
 
-手動実行時は、番号を上げる位置を `bump` で選ぶ。
-ワークフローは、既存の `vMAJOR.MINOR.PATCH` 形式の Git tag のうち最も大きい番号を基準に、次の `tag` を決める。
+Git tag、Docker image tag、GitHub release draft の tag には同じ番号を使う。
+これは、あとから「どのコミットから、どの Docker イメージとリリースが作られたか」を同じ名前で追跡できるようにするためである。
 
-| `bump` | 採番 | `v1.2.3` の次 |
-| --- | --- | --- |
-| `patch`（初期値） | PATCH を 1 増やす | `v1.2.4` |
-| `minor` | MINOR を 1 増やし、PATCH を 0 にする | `v1.3.0` |
-| `major` | MAJOR を 1 増やし、MINOR と PATCH を 0 にする | `v2.0.0` |
-
-prerelease 付きの `tag` はこのワークフローでは作成できず、既存のものがあっても採番の基準にしない。
-
-release ワークフローでは、採番した `tag` を Git tag、Docker image tag、GitHub release draft の tag として使う。
-これは、あとから「どのコミットから、どの Dockerイメージとリリースが作られたか」を同じ名前で追跡できるようにするためである。
-
-また、server image では同じ `tag` が CSS / JavaScript の参照 URL に付く version query にも使われる。  
-静的アセットの URL が変わり、ブラウザが前回リリースの CSS / JavaScript を使い続けることを防ぐ。
+server では、同じ番号を CSS / JavaScript の参照 URL にも付ける。
+これは、ブラウザが前回リリースの CSS / JavaScript を使い続けることを防ぐためである。
 
 ### 失敗したリリースの再試行
 
-ワークフローは、採番と Git tag の作成をする `tag` ジョブと、イメージの publish と GitHub release draft の作成をする `release` ジョブに分かれている。
-
 `release` ジョブが一時的な障害で失敗した場合は、失敗した実行の画面で「Re-run failed jobs」を選ぶ。
-`tag` ジョブは再実行されず、同じ `tag` と同じコミットで publish からやり直す。
-「Re-run all jobs」を選ぶと `tag` ジョブも再実行され、番号が余分に進む。
+「Re-run all jobs」を選ぶと、番号が余分に進む。
 
 コードやワークフローの修正が必要な場合は、修正を取り込んでから `patch` で新しくリリースする。
 再実行では元のコミットが使われ、修正が反映されないためである。
