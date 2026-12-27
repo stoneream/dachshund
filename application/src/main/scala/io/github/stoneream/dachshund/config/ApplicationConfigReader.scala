@@ -3,7 +3,7 @@ package io.github.stoneream.dachshund.config
 import com.typesafe.config.Config
 import io.github.stoneream.dachshund.config.cookie.CookieConfig
 import io.github.stoneream.dachshund.config.database.DatabasePoolConfig
-import io.github.stoneream.dachshund.config.openrouter.OpenRouterConfig
+import io.github.stoneream.dachshund.config.anthropic.AnthropicConfig
 import io.github.stoneream.dachshund.config.spotify.SpotifyConfig
 import io.github.stoneream.dachshund.logging.Logger
 import pureconfig.ConfigSource
@@ -21,15 +21,15 @@ object ApplicationConfigReader extends Logger {
     logAuthConfig(applicationConfig)
     logCookieConfig(applicationConfig.cookie)
     logSpotifyConfig(applicationConfig.spotify)
-    logOpenRouterConfig(applicationConfig.openrouter)
+    logAnthropicConfig(applicationConfig.anthropic)
   }
 
-  private def logOpenRouterConfig(openRouterConfig: OpenRouterConfig): Unit =
+  private def logAnthropicConfig(anthropicConfig: AnthropicConfig): Unit =
     logger.info(
-      "OpenRouter 設定を読み込みました",
-      kv("openrouter.apiBaseUrl", openRouterConfig.apiBaseUrl),
-      kv("openrouter.apiKey.encryptionKey.configured", configured(openRouterConfig.apiKey.encryptionKey)),
-      kv("openrouter.apiKey.encryptionKeyVersion", openRouterConfig.apiKey.encryptionKeyVersion)
+      "Anthropic 設定を読み込みました",
+      kv("anthropic.apiBaseUrl", anthropicConfig.apiBaseUrl),
+      kv("anthropic.apiKey.encryptionKey.configured", configured(anthropicConfig.apiKey.encryptionKey)),
+      kv("anthropic.apiKey.encryptionKeyVersion", anthropicConfig.apiKey.encryptionKeyVersion)
     )
 
   private def logDatabaseConfig(applicationConfig: ApplicationConfig): Unit = {

@@ -28,6 +28,7 @@ object Dependencies {
     caffeine,
     sttp,
     spotifyWebApiJava,
+    anthropicJava,
     pureconfig,
     scalikejdbc,
     mysqlConnector,
@@ -90,6 +91,10 @@ object Dependencies {
 
   lazy val caffeine: Seq[ModuleID] = Seq(
     "com.github.ben-manes.caffeine" % "caffeine" % versions.caffeine
+  )
+
+  lazy val anthropicJava: Seq[ModuleID] = Seq(
+    "com.anthropic" % "anthropic-java" % "3.27.0"
   )
 
   lazy val spotifyWebApiJava: Seq[ModuleID] = Seq(

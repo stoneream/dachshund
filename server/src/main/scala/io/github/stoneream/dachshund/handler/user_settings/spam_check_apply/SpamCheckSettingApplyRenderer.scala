@@ -16,15 +16,15 @@ class SpamCheckSettingApplyRenderer extends HtmlRendererBase[UseCaseOutput, UseC
   override def failure(exception: UseCaseException): Result =
     exception match {
       case UseCaseException.ApiKeyRequired =>
-        redirectToSettings("error" -> "OpenRouter の API キーを入力してください。")
+        redirectToSettings("error" -> "Anthropic の API キーを入力してください。")
       case UseCaseException.InvalidApiKey =>
-        redirectToSettings("error" -> "OpenRouter の API キーが無効です。")
+        redirectToSettings("error" -> "Anthropic の API キーが無効です。")
       case UseCaseException.ApiKeyVerificationUnavailable(_) =>
-        redirectToSettings("error" -> "OpenRouter の API キーを確認できませんでした。時間をおいて再度お試しください。")
+        redirectToSettings("error" -> "Anthropic の API キーを確認できませんでした。時間をおいて再度お試しください。")
+      case UseCaseException.ModelNotAvailable(_) =>
+        redirectToSettings("error" -> "この API キーでは、選択したモデルを使えません。")
       case UseCaseException.InvalidModel(_) =>
         redirectToSettings("error" -> "選択したモデルは利用できません。別のモデルを選んでください。")
-      case UseCaseException.ModelListUnavailable(_) =>
-        redirectToSettings("error" -> "OpenRouter のモデル一覧を取得できませんでした。時間をおいて再度お試しください。")
       case UseCaseException.EncryptionKeyNotConfigured(_) =>
         redirectToSettings("error" -> "API キーを保存するための設定が不足しているため、保存できませんでした。")
     }

@@ -11,9 +11,9 @@ class UserSpamCheckSettingReader @Inject() () {
       select
         id,
         user_id,
-        openrouter_api_key_cipher,
-        openrouter_api_key_nonce,
-        openrouter_api_key_tag,
+        anthropic_api_key_cipher,
+        anthropic_api_key_nonce,
+        anthropic_api_key_tag,
         encryption_algorithm,
         encryption_key_version,
         model_code,

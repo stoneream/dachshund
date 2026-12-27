@@ -3,7 +3,7 @@ package io.github.stoneream.dachshund.service.application.spam_check_setting
 import scala.math.BigDecimal.RoundingMode
 
 /**
- * @param estimatedDailyMaxCostUsd 1 日の判定件数の上限まで判定した場合の費用の目安(USD)。OpenRouter の手数料を含まない
+ * @param estimatedDailyMaxCostUsd 1 日の判定件数の上限まで判定した場合の費用の目安(USD)
  */
 final case class SpamCheckModelOption(
     code: String,

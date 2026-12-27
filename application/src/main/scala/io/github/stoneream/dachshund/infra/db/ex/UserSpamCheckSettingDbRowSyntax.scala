@@ -11,9 +11,9 @@ object UserSpamCheckSettingDbRowSyntax {
       UserSpamCheckSettingDbRow(
         id = source.id,
         userId = source.userId,
-        openrouterApiKeyCipher = source.openrouterApiKeyCipher,
-        openrouterApiKeyNonce = source.openrouterApiKeyNonce,
-        openrouterApiKeyTag = source.openrouterApiKeyTag,
+        anthropicApiKeyCipher = source.anthropicApiKeyCipher,
+        anthropicApiKeyNonce = source.anthropicApiKeyNonce,
+        anthropicApiKeyTag = source.anthropicApiKeyTag,
         encryptionAlgorithm = source.encryptionAlgorithm,
         encryptionKeyVersion = source.encryptionKeyVersion,
         modelCode = source.modelCode,

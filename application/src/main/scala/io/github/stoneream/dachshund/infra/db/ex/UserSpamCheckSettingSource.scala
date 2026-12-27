@@ -6,9 +6,9 @@ import io.github.stoneream.dachshund.lib.datetime.BusinessDateTime
 final case class UserSpamCheckSettingSource(
     id: Long = 0L,
     userId: Long,
-    openrouterApiKeyCipher: Array[Byte],
-    openrouterApiKeyNonce: Array[Byte],
-    openrouterApiKeyTag: Array[Byte],
+    anthropicApiKeyCipher: Array[Byte],
+    anthropicApiKeyNonce: Array[Byte],
+    anthropicApiKeyTag: Array[Byte],
     encryptionAlgorithm: String,
     encryptionKeyVersion: String,
     modelCode: String,

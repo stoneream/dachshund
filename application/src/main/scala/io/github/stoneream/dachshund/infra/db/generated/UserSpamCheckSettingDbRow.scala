@@ -5,9 +5,9 @@ import java.time.LocalDateTime
 final case class UserSpamCheckSettingDbRow(
     id: Long,
     userId: Long,
-    openrouterApiKeyCipher: Array[Byte],
-    openrouterApiKeyNonce: Array[Byte],
-    openrouterApiKeyTag: Array[Byte],
+    anthropicApiKeyCipher: Array[Byte],
+    anthropicApiKeyNonce: Array[Byte],
+    anthropicApiKeyTag: Array[Byte],
     encryptionAlgorithm: String,
     encryptionKeyVersion: String,
     modelCode: String,

@@ -17,12 +17,9 @@ object UserSettingsShowUseCaseOutput {
       displayName: String
   )
 
-  /**
-   * @param modelOptions OpenRouter からモデル一覧を取得できなかった場合は None
-   */
   final case class SpamCheckSetting(
       apiKeyRegistered: Boolean,
       selectedModelCode: String,
-      modelOptions: Option[Seq[SpamCheckModelOption]]
+      modelOptions: Seq[SpamCheckModelOption]
   )
 }

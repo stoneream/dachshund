@@ -28,7 +28,7 @@ class SpamCheckSettingApplyHandler @Inject() (
       UseCaseInput(
         now = dateTimeService.now(),
         user = loggedInUser(request),
-        apiKey = formValue(request, "openRouterApiKey").map(_.trim).filter(_.nonEmpty),
+        apiKey = formValue(request, "anthropicApiKey").map(_.trim).filter(_.nonEmpty),
         modelCode = formValue(request, "spamCheckModelCode").map(_.trim).getOrElse("")
       )
     )

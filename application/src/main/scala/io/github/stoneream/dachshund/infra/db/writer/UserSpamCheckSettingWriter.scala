@@ -16,9 +16,9 @@ class UserSpamCheckSettingWriter @Inject() () {
     sql"""
       insert into user_spam_check_setting (
         user_id,
-        openrouter_api_key_cipher,
-        openrouter_api_key_nonce,
-        openrouter_api_key_tag,
+        anthropic_api_key_cipher,
+        anthropic_api_key_nonce,
+        anthropic_api_key_tag,
         encryption_algorithm,
         encryption_key_version,
         model_code,
@@ -32,9 +32,9 @@ class UserSpamCheckSettingWriter @Inject() () {
         lock_version
       ) values (
         {userId},
-        {openrouterApiKeyCipher},
-        {openrouterApiKeyNonce},
-        {openrouterApiKeyTag},
+        {anthropicApiKeyCipher},
+        {anthropicApiKeyNonce},
+        {anthropicApiKeyTag},
         {encryptionAlgorithm},
         {encryptionKeyVersion},
         {modelCode},
@@ -48,9 +48,9 @@ class UserSpamCheckSettingWriter @Inject() () {
         {lockVersion}
       ) as new_setting
       on duplicate key update
-        openrouter_api_key_cipher = new_setting.openrouter_api_key_cipher,
-        openrouter_api_key_nonce = new_setting.openrouter_api_key_nonce,
-        openrouter_api_key_tag = new_setting.openrouter_api_key_tag,
+        anthropic_api_key_cipher = new_setting.anthropic_api_key_cipher,
+        anthropic_api_key_nonce = new_setting.anthropic_api_key_nonce,
+        anthropic_api_key_tag = new_setting.anthropic_api_key_tag,
         encryption_algorithm = new_setting.encryption_algorithm,
         encryption_key_version = new_setting.encryption_key_version,
         model_code = new_setting.model_code,
@@ -60,9 +60,9 @@ class UserSpamCheckSettingWriter @Inject() () {
     """
       .bindByName(
         "userId" -> row.userId,
-        "openrouterApiKeyCipher" -> row.openrouterApiKeyCipher,
-        "openrouterApiKeyNonce" -> row.openrouterApiKeyNonce,
-        "openrouterApiKeyTag" -> row.openrouterApiKeyTag,
+        "anthropicApiKeyCipher" -> row.anthropicApiKeyCipher,
+        "anthropicApiKeyNonce" -> row.anthropicApiKeyNonce,
+        "anthropicApiKeyTag" -> row.anthropicApiKeyTag,
         "encryptionAlgorithm" -> row.encryptionAlgorithm,
         "encryptionKeyVersion" -> row.encryptionKeyVersion,
         "modelCode" -> row.modelCode,

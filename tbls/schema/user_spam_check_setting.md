@@ -11,12 +11,12 @@
 CREATE TABLE `user_spam_check_setting` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `user_id` bigint unsigned NOT NULL COMMENT 'ユーザーID',
-  `openrouter_api_key_cipher` varbinary(4096) NOT NULL COMMENT '暗号化OpenRouter APIキー',
-  `openrouter_api_key_nonce` varbinary(12) NOT NULL COMMENT 'OpenRouter APIキーNonce',
-  `openrouter_api_key_tag` varbinary(16) NOT NULL COMMENT 'OpenRouter APIキー認証タグ',
+  `anthropic_api_key_cipher` varbinary(4096) NOT NULL COMMENT '暗号化Anthropic APIキー',
+  `anthropic_api_key_nonce` varbinary(12) NOT NULL COMMENT 'Anthropic APIキーNonce',
+  `anthropic_api_key_tag` varbinary(16) NOT NULL COMMENT 'Anthropic APIキー認証タグ',
   `encryption_algorithm` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '暗号化方式',
   `encryption_key_version` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '暗号化キーバージョン',
-  `model_code` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'OpenRouterモデルID',
+  `model_code` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'ClaudeモデルID',
   `created_at` datetime NOT NULL COMMENT '作成日時',
   `updated_at` datetime NOT NULL COMMENT '更新日時',
   `deleted_at` datetime DEFAULT NULL COMMENT '削除日時',
@@ -40,12 +40,12 @@ CREATE TABLE `user_spam_check_setting` (
 | ---- | ---- | ------- | -------- | ---------------- | -------- | ------- | ------- |
 | id | bigint unsigned |  | false | auto_increment |  |  |  |
 | user_id | bigint unsigned |  | false |  |  | [user](user.md) | ユーザーID |
-| openrouter_api_key_cipher | varbinary(4096) |  | false |  |  |  | 暗号化OpenRouter APIキー |
-| openrouter_api_key_nonce | varbinary(12) |  | false |  |  |  | OpenRouter APIキーNonce |
-| openrouter_api_key_tag | varbinary(16) |  | false |  |  |  | OpenRouter APIキー認証タグ |
+| anthropic_api_key_cipher | varbinary(4096) |  | false |  |  |  | 暗号化Anthropic APIキー |
+| anthropic_api_key_nonce | varbinary(12) |  | false |  |  |  | Anthropic APIキーNonce |
+| anthropic_api_key_tag | varbinary(16) |  | false |  |  |  | Anthropic APIキー認証タグ |
 | encryption_algorithm | varchar(255) |  | false |  |  |  | 暗号化方式 |
 | encryption_key_version | varchar(255) |  | false |  |  |  | 暗号化キーバージョン |
-| model_code | varchar(255) |  | false |  |  |  | OpenRouterモデルID |
+| model_code | varchar(255) |  | false |  |  |  | ClaudeモデルID |
 | created_at | datetime |  | false |  |  |  | 作成日時 |
 | updated_at | datetime |  | false |  |  |  | 更新日時 |
 | deleted_at | datetime |  | true |  |  |  | 削除日時 |
@@ -90,12 +90,12 @@ erDiagram
 "user_spam_check_setting" {
   bigint_unsigned id PK ""
   bigint_unsigned user_id FK "ユーザーID"
-  varbinary_4096_ openrouter_api_key_cipher "暗号化OpenRouter APIキー"
-  varbinary_12_ openrouter_api_key_nonce "OpenRouter APIキーNonce"
-  varbinary_16_ openrouter_api_key_tag "OpenRouter APIキー認証タグ"
+  varbinary_4096_ anthropic_api_key_cipher "暗号化Anthropic APIキー"
+  varbinary_12_ anthropic_api_key_nonce "Anthropic APIキーNonce"
+  varbinary_16_ anthropic_api_key_tag "Anthropic APIキー認証タグ"
   varchar_255_ encryption_algorithm "暗号化方式"
   varchar_255_ encryption_key_version "暗号化キーバージョン"
-  varchar_255_ model_code "OpenRouterモデルID"
+  varchar_255_ model_code "ClaudeモデルID"
   datetime created_at "作成日時"
   datetime updated_at "更新日時"
   datetime deleted_at "削除日時"

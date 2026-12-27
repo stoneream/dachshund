@@ -1,6 +1,6 @@
-package io.github.stoneream.dachshund.lib.encrypt.openrouter
+package io.github.stoneream.dachshund.lib.encrypt.anthropic
 
-final case class EncryptedOpenRouterApiKey(
+final case class EncryptedAnthropicApiKey(
     cipherText: Array[Byte],
     nonce: Array[Byte],
     tag: Array[Byte],

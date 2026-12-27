@@ -28,20 +28,18 @@ Spotify 上に同名 playlist が存在する場合は、`Dachshund Radar_<UUID>
 
 ## スパム判定の設定
 
-スパム判定に使う OpenRouter の API キーとモデルを、ユーザーごとに登録する。
+スパム判定に使う Anthropic の API キーと Claude のモデルを、ユーザーごとに登録する。
 スパム判定の処理は未実装であり、登録した設定はまだ使われない。
 
 ### 表示
 
-モデルの選択肢は、表示のたびに OpenRouter のモデル一覧 API（`GET /api/v1/models`）から取得する。
-選択肢は構造化出力に対応したモデルだけとし、末尾が `:batch` の項目は含めない。
+モデルの選択肢は、Claude Opus 5.6、Claude Sonnet 5.6、Claude Haiku 5.5 の 3 つで、アプリケーションのコードで管理する。
 各モデルには、1 日の判定件数の上限まで判定した場合の費用の目安を表示する。
 
 | 状態 | 表示 |
 | --- | --- |
-| API キーが未登録 | 既定のモデル（`anthropic/claude-opus-5.6`）を選択した状態で表示する |
+| API キーが未登録 | Claude Opus 5.6 を選択した状態で表示する |
 | API キーが登録済み | 保存済みのモデルを選択し、API キーを削除するボタンを表示する。キーの値は表示しない |
-| モデル一覧を取得できない | 保存フォームを表示せず、取得できなかったことを表示する。ほかの設定は表示する |
 
 ### 保存
 
@@ -50,17 +48,19 @@ Spotify 上に同名 playlist が存在する場合は、`Dachshund Radar_<UUID>
 
 | フォーム項目 | 内容 |
 | --- | --- |
-| `openRouterApiKey` | OpenRouter の API キー。空の場合は、登録済みのキーを変えずにモデルだけを変更する |
-| `spamCheckModelCode` | OpenRouter のモデル ID |
+| `anthropicApiKey` | Anthropic の API キー。空の場合は、登録済みのキーを変えずにモデルだけを変更する |
+| `spamCheckModelCode` | Claude のモデル ID |
 
-API キーは、OpenRouter の `GET /api/v1/key` で有効性を確認してから、AES-256-GCM で暗号化して `user_spam_check_setting` に保存する。
-暗号化キーは環境変数 `DACHSHUND_OPENROUTER_API_KEY_ENCRYPTION_KEY` で渡す。
+API キーは、選んだモデルの情報を Claude API（`GET /v1/models/{model_id}`）で取得できることを確認してから、AES-256-GCM で暗号化して `user_spam_check_setting` に保存する。
+確認には公式の Java SDK を使い、メッセージは送らない。
+暗号化キーは環境変数 `DACHSHUND_ANTHROPIC_API_KEY_ENCRYPTION_KEY` で渡す。
 
 次の場合は保存せず、理由を flash で表示する。
 
 - API キーが未登録で、入力もない
-- API キーが無効、または OpenRouter で確認できない
-- モデルが選択肢にない、またはモデル一覧を取得できない
+- API キーが無効、または Claude API で確認できない
+- API キーで、選んだモデルを使えない
+- モデルが選択肢にない
 - 暗号化キーが設定されていない
 
 ### 削除

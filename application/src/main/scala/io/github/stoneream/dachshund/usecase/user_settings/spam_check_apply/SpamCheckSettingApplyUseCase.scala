@@ -8,12 +8,12 @@ import io.github.stoneream.dachshund.infra.db.generated.UserSpamCheckSettingDbRo
 import io.github.stoneream.dachshund.infra.db.reader.user_spam_check_setting.UserSpamCheckSettingReader
 import io.github.stoneream.dachshund.infra.db.transaction.{DatabaseRole, DatabaseTransaction}
 import io.github.stoneream.dachshund.infra.db.writer.UserSpamCheckSettingWriter
-import io.github.stoneream.dachshund.lib.encrypt.openrouter.{OpenRouterApiKeyEncryptionException, OpenRouterApiKeyEncryptor}
+import io.github.stoneream.dachshund.lib.encrypt.anthropic.{AnthropicApiKeyEncryptionException, AnthropicApiKeyEncryptor}
 import io.github.stoneream.dachshund.lib.executor.Executors.{DatabaseExecutor, DefaultExecutor}
 import io.github.stoneream.dachshund.logging.TraceLogger
 import io.github.stoneream.dachshund.logging.TraceLogger.LoggingContext
 import io.github.stoneream.dachshund.service.application.spam_check_setting.SpamCheckModelCatalog
-import io.github.stoneream.dachshund.service.openrouter.{OpenRouterClient, OpenRouterClientException}
+import io.github.stoneream.dachshund.service.claude.{ClaudeApiClient, ClaudeApiClientException}
 import io.github.stoneream.dachshund.usecase.UseCase
 import io.github.stoneream.dachshund.usecase.user_settings.spam_check_apply.{SpamCheckSettingApplyUseCaseException as UseCaseException, SpamCheckSettingApplyUseCaseInput as UseCaseInput, SpamCheckSettingApplyUseCaseOutput as UseCaseOutput}
 
@@ -21,9 +21,9 @@ import scala.concurrent.Future
 import scala.util.control.NonFatal
 
 /**
- * スパム判定に使う OpenRouter の API キーとモデルを保存する
+ * スパム判定に使う Anthropic の API キーと Claude のモデルを保存する
  *
- * API キーは OpenRouter で有効性を確認してから暗号化して保存する。
+ * API キーは、選んだモデルを使えるかを Claude API で確認してから暗号化して保存する。
  * API キーの入力がない場合は、登録済みのキーを変えずにモデルだけを変更する。
  */
 @Singleton
@@ -31,9 +31,8 @@ class SpamCheckSettingApplyUseCase @Inject() (
     databaseTransaction: DatabaseTransaction,
     userSpamCheckSettingReader: UserSpamCheckSettingReader,
     userSpamCheckSettingWriter: UserSpamCheckSettingWriter,
-    spamCheckModelCatalog: SpamCheckModelCatalog,
-    openRouterClient: OpenRouterClient,
-    openRouterApiKeyEncryptor: OpenRouterApiKeyEncryptor,
+    claudeApiClient: ClaudeApiClient,
+    anthropicApiKeyEncryptor: AnthropicApiKeyEncryptor,
     databaseExecutor: DatabaseExecutor,
     defaultExecutor: DefaultExecutor
 ) extends UseCase[
@@ -45,44 +44,38 @@ class SpamCheckSettingApplyUseCase @Inject() (
   private given DefaultExecutor = defaultExecutor
 
   override def run(input: UseCaseInput)(using LoggingContext): Future[UseCaseOutput] =
-    for {
-      _ <- validateModel(input.modelCode)
-      existing <- findSetting(input.user.userId)
-      _ <- input.apiKey match {
-        case Some(apiKey) =>
-          verifyApiKey(apiKey).flatMap(_ => saveWithApiKey(input, apiKey))
-        case None if existing.nonEmpty =>
-          updateModel(input)
-        case None =>
-          Future.failed(UseCaseException.ApiKeyRequired)
+    if (SpamCheckModelCatalog.find(input.modelCode).isEmpty) {
+      Future.failed(UseCaseException.InvalidModel(input.modelCode))
+    } else {
+      for {
+        existing <- findSetting(input.user.userId)
+        _ <- input.apiKey match {
+          case Some(apiKey) =>
+            verifyApiKey(apiKey, input.modelCode).flatMap(_ => saveWithApiKey(input, apiKey))
+          case None if existing.nonEmpty =>
+            updateModel(input)
+          case None =>
+            Future.failed(UseCaseException.ApiKeyRequired)
+        }
+      } yield {
+        info(
+          "スパム判定の設定を保存しました",
+          kv("userId", input.user.userId),
+          kv("spamCheck.modelCode", input.modelCode),
+          kv("spamCheck.apiKeyChanged", input.apiKey.nonEmpty)
+        )
+        UseCaseOutput()
       }
-    } yield {
-      info(
-        "スパム判定の設定を保存しました",
-        kv("userId", input.user.userId),
-        kv("spamCheck.modelCode", input.modelCode),
-        kv("spamCheck.apiKeyChanged", input.apiKey.nonEmpty)
-      )
-      UseCaseOutput()
     }
 
-  private def validateModel(modelCode: String)(using LoggingContext): Future[Unit] =
-    spamCheckModelCatalog
-      .selectableModels()
-      .recoverWith { case NonFatal(exception) =>
-        Future.failed(UseCaseException.ModelListUnavailable(exception))
-      }
-      .flatMap { options =>
-        if (options.exists(_.code == modelCode)) Future.unit
-        else Future.failed(UseCaseException.InvalidModel(modelCode))
-      }
-
-  private def verifyApiKey(apiKey: String)(using LoggingContext): Future[Unit] =
-    openRouterClient
-      .verifyApiKey(apiKey)
+  private def verifyApiKey(apiKey: String, modelCode: String)(using LoggingContext): Future[Unit] =
+    claudeApiClient
+      .verifyApiKey(apiKey, modelCode)
       .recoverWith {
-        case OpenRouterClientException.InvalidApiKey =>
+        case ClaudeApiClientException.InvalidApiKey =>
           Future.failed(UseCaseException.InvalidApiKey)
+        case ClaudeApiClientException.ModelNotAvailable =>
+          Future.failed(UseCaseException.ModelNotAvailable(modelCode))
         case NonFatal(exception) =>
           Future.failed(UseCaseException.ApiKeyVerificationUnavailable(exception))
       }
@@ -98,12 +91,12 @@ class SpamCheckSettingApplyUseCase @Inject() (
     Future {
       val encrypted =
         try {
-          openRouterApiKeyEncryptor.encrypt(
+          anthropicApiKeyEncryptor.encrypt(
             apiKey,
-            OpenRouterApiKeyEncryptor.aad(input.user.userId, openRouterApiKeyEncryptor.keyVersion)
+            AnthropicApiKeyEncryptor.aad(input.user.userId, anthropicApiKeyEncryptor.keyVersion)
           )
         } catch {
-          case exception: OpenRouterApiKeyEncryptionException =>
+          case exception: AnthropicApiKeyEncryptionException =>
             throw UseCaseException.EncryptionKeyNotConfigured(exception)
         }
 
@@ -111,9 +104,9 @@ class SpamCheckSettingApplyUseCase @Inject() (
         userSpamCheckSettingWriter.upsert(
           UserSpamCheckSettingSource(
             userId = input.user.userId,
-            openrouterApiKeyCipher = encrypted.cipherText,
-            openrouterApiKeyNonce = encrypted.nonce,
-            openrouterApiKeyTag = encrypted.tag,
+            anthropicApiKeyCipher = encrypted.cipherText,
+            anthropicApiKeyNonce = encrypted.nonce,
+            anthropicApiKeyTag = encrypted.tag,
             encryptionAlgorithm = encrypted.algorithm,
             encryptionKeyVersion = encrypted.keyVersion,
             modelCode = input.modelCode,

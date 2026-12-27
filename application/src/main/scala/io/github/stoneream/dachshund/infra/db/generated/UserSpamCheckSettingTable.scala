@@ -8,9 +8,9 @@ object UserSpamCheckSettingTable {
   object Columns {
     val Id = "id"
     val UserId = "user_id"
-    val OpenrouterApiKeyCipher = "openrouter_api_key_cipher"
-    val OpenrouterApiKeyNonce = "openrouter_api_key_nonce"
-    val OpenrouterApiKeyTag = "openrouter_api_key_tag"
+    val AnthropicApiKeyCipher = "anthropic_api_key_cipher"
+    val AnthropicApiKeyNonce = "anthropic_api_key_nonce"
+    val AnthropicApiKeyTag = "anthropic_api_key_tag"
     val EncryptionAlgorithm = "encryption_algorithm"
     val EncryptionKeyVersion = "encryption_key_version"
     val ModelCode = "model_code"
@@ -26,9 +26,9 @@ object UserSpamCheckSettingTable {
     val All: Seq[String] = Seq(
       Id,
       UserId,
-      OpenrouterApiKeyCipher,
-      OpenrouterApiKeyNonce,
-      OpenrouterApiKeyTag,
+      AnthropicApiKeyCipher,
+      AnthropicApiKeyNonce,
+      AnthropicApiKeyTag,
       EncryptionAlgorithm,
       EncryptionKeyVersion,
       ModelCode,
@@ -51,9 +51,9 @@ object UserSpamCheckSettingTable {
     UserSpamCheckSettingDbRow(
       id = rs.long(Columns.Id),
       userId = rs.long(Columns.UserId),
-      openrouterApiKeyCipher = rs.bytes(Columns.OpenrouterApiKeyCipher),
-      openrouterApiKeyNonce = rs.bytes(Columns.OpenrouterApiKeyNonce),
-      openrouterApiKeyTag = rs.bytes(Columns.OpenrouterApiKeyTag),
+      anthropicApiKeyCipher = rs.bytes(Columns.AnthropicApiKeyCipher),
+      anthropicApiKeyNonce = rs.bytes(Columns.AnthropicApiKeyNonce),
+      anthropicApiKeyTag = rs.bytes(Columns.AnthropicApiKeyTag),
       encryptionAlgorithm = rs.string(Columns.EncryptionAlgorithm),
       encryptionKeyVersion = rs.string(Columns.EncryptionKeyVersion),
       modelCode = rs.string(Columns.ModelCode),

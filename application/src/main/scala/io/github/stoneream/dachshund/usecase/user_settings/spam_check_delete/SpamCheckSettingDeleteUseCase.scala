@@ -12,7 +12,7 @@ import io.github.stoneream.dachshund.usecase.user_settings.spam_check_delete.{Sp
 import scala.concurrent.Future
 
 /**
- * スパム判定の設定を削除し、OpenRouter の API キーの暗号文を残さない
+ * スパム判定の設定を削除し、Anthropic の API キーの暗号文を残さない
  */
 @Singleton
 class SpamCheckSettingDeleteUseCase @Inject() (
