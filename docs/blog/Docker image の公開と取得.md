@@ -54,7 +54,14 @@ release ワークフローでは、採番した `tag` を Git tag、Docker image
 また、server image では同じ `tag` が CSS / JavaScript の参照 URL に付く version query にも使われる。  
 静的アセットの URL が変わり、ブラウザが前回リリースの CSS / JavaScript を使い続けることを防ぐ。
 
-Git tag はイメージのビルド前に push する。
-そのため、途中で失敗したリリースの Git tag は残り、再試行すると次の番号になる。
-Git tag の push 後に失敗した `minor` または `major` のリリースを再試行する場合は、`patch` を選ぶ。
-同じ `bump` を選ぶと、`v2.0.0` の失敗後に `v3.0.0` が採番されるように、番号が余分に進む。
+### 失敗したリリースの再試行
+
+ワークフローは、採番と Git tag の作成をする `tag` ジョブと、イメージの publish と GitHub release draft の作成をする `release` ジョブに分かれている。
+
+`release` ジョブが一時的な障害で失敗した場合は、失敗した実行の画面で「Re-run failed jobs」を選ぶ。
+`tag` ジョブは再実行されず、同じ `tag` と同じコミットで publish からやり直す。
+「Re-run all jobs」を選ぶと `tag` ジョブも再実行され、番号が余分に進む。
+
+コードやワークフローの修正が必要な場合は、修正を取り込んでから `patch` で新しくリリースする。
+再実行では元のコミットが使われ、修正が反映されないためである。
+失敗したリリースが `minor` や `major` でも、Git tag は残っているため `patch` を選ぶ。
