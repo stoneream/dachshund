@@ -20,18 +20,19 @@ runtime の環境変数は [環境変数](環境変数.md) を参照する。
 
 ### ベースイメージ
 
-server と daemon のベースイメージは、`build.sbt` の `dockerBaseImage` でタグと digest を指定して固定する。
-これは、同じコミットを再ビルドしたときにベースイメージが変わることを防ぐためである。
+server と daemon のベースイメージは、`docker/base-image/Dockerfile` の `FROM` 行で digest を指定して固定する。
+`build.sbt` はこの行を読み、`dockerBaseImage` に設定する。
+これは、意図しないベースイメージの変更を防ぎ、変更の履歴を Git に残すためである。
 
-固定したベースイメージは自動では更新されない。
-Dependabot は `build.sbt` 内のイメージ指定を更新しないため、JDK や OS パッケージの脆弱性修正を取り込むときは手動で更新する。
+Dependabot は週に 1 回、Java 21 の範囲で digest を更新する PR を作る。
+CI はイメージをビルドしないため、PR をマージする前に手元でイメージをビルドし、起動を確認する。
+マージした内容は、次のリリースから反映される。
 
-次のコマンドで新しいタグの digest を確認し、`dockerBaseImage` のタグと digest を両方書き換える。
-digest には、プラットフォーム別の値ではなく先頭に表示される `Digest` を使う。
+タグは `21` とし、`21.0.13.1` のような詳細なタグは使わない。
+Dependabot がタグの番号を比較するときに、古い版を新しいと判定することがあるためである。
 
-```bash
-docker buildx imagetools inspect azul/zulu-openjdk:<tag>
-```
+Java のメジャーバージョンを上げる PR は作られない。
+上げる場合は、`.mise.toml` や `build.sbt` の Java のバージョンと揃えて手動で変更する。
 
 ## リリース
 

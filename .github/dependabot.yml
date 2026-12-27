@@ -48,6 +48,19 @@ updates:
         patterns:
           - "*"
 
+  - package-ecosystem: "docker"
+    directory: "/docker/base-image"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Asia/Tokyo"
+    ignore:
+      # Java のメジャーバージョンは .mise.toml や build.sbt と揃えて手動で上げる
+      - dependency-name: "azul/zulu-openjdk"
+        update-types:
+          - "version-update:semver-major"
+
   - package-ecosystem: "docker-compose"
     directory: "/"
     schedule:
