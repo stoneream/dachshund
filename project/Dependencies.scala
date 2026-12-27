@@ -67,7 +67,7 @@ object Dependencies {
   ).flatten
 
   lazy val loggingCore: Seq[ModuleID] = Seq(
-    "ch.qos.logback" % "logback-classic" % "1.6.8",
+    "ch.qos.logback" % "logback-classic" % "1.6.10",
     "net.logstash.logback" % "logstash-logback-encoder" % "9.0"
   )
 
@@ -105,7 +105,7 @@ object Dependencies {
     "org.mockito" %% "mockito-scala-scalatest" % versions.mockitoScala % Test
 
   lazy val logCaptor: Seq[ModuleID] = Seq(
-    "io.github.hakky54" % "logcaptor" % "2.13.0" % Test
+    "io.github.hakky54" % "logcaptor" % "2.13.1" % Test
   )
 
   lazy val playScalaTest: Seq[ModuleID] = Seq(
@@ -125,14 +125,14 @@ object Dependencies {
   )
 
   lazy val mysqlConnector: Seq[ModuleID] = Seq(
-    "com.mysql" % "mysql-connector-j" % "9.6.0"
+    "com.mysql" % "mysql-connector-j" % "26.10.0"
   )
 
   lazy val pureconfig: Seq[ModuleID] = Seq(
     "com.github.pureconfig" %% "pureconfig-core" % "0.17.12"
   )
 
-  lazy val zioVersion = "2.1.27"
+  lazy val zioVersion = "2.1.28"
   lazy val zio: Seq[ModuleID] = Seq(
     "dev.zio" %% "zio" % zioVersion
   )
