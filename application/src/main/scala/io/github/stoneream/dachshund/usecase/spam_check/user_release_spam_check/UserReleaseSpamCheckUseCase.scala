@@ -8,7 +8,6 @@ import io.github.stoneream.dachshund.lib.executor.Executors.DefaultExecutor
 import io.github.stoneream.dachshund.logging.TraceLogger
 import io.github.stoneream.dachshund.logging.TraceLogger.LoggingContext
 import io.github.stoneream.dachshund.model.QueueJobStatus
-import io.github.stoneream.dachshund.service.application.spam_check_setting.SpamCheckModelCatalog
 import io.github.stoneream.dachshund.service.claude.{ClaudeApiClient, ClaudeApiClientException}
 import io.github.stoneream.dachshund.usecase.UseCase
 import io.github.stoneream.dachshund.usecase.spam_check.user_release_spam_check.step.LoadSpamCheckContextStep.{Credential, CredentialResult}
@@ -45,9 +44,8 @@ class UserReleaseSpamCheckUseCase @Inject() (
     val lockToken = UUID.randomUUID().toString
     (for {
       prepared <- queueStep.prepare(input.now, input.batchSize, lockToken, input.now.plus(input.processingLease))
-      judgedToday <- queueStep.countJudgedToday(prepared.claimed.map(_.userId), input.now)
       outcomes <- sequentially(prepared.claimed.groupBy(_.userId).toSeq.sortBy(_._1)) { case (userId, targets) =>
-        processUser(userId, targets.sortBy(_.id), judgedToday.getOrElse(userId, 0), input.now)
+        processUser(userId, targets.sortBy(_.id), input.now)
       }
     } yield {
       val flattened = outcomes.flatten
@@ -76,28 +74,17 @@ class UserReleaseSpamCheckUseCase @Inject() (
   private def processUser(
       userId: Long,
       targets: Seq[ClaimedTarget],
-      judgedToday: Int,
       now: BusinessDateTime
-  )(using LoggingContext): Future[Seq[Outcome]] = {
-    val allowed = math.max(0, SpamCheckModelCatalog.DailyCheckLimit - judgedToday)
-    val (withinLimit, overLimit) = targets.splitAt(allowed)
-
-    for {
-      skipped <- sequentially(overLimit)(target => finish(target, QueueJobStatus.Skipped, ErrorType.DailyLimitExceeded, now))
-      judged <-
-        if (withinLimit.isEmpty) Future.successful(Seq.empty)
-        else
-          loadContextStep.loadCredential(userId).flatMap {
-            case CredentialResult.Found(credential) =>
-              judgeAll(withinLimit, credential, now)
-            case CredentialResult.SettingNotFound =>
-              sequentially(withinLimit)(target => finish(target, QueueJobStatus.Skipped, ErrorType.SpamCheckDisabled, now))
-            case CredentialResult.DecryptionFailed(cause) =>
-              warn("スパム判定の API キーを復号できませんでした", kv("userId", userId), kv("failureClass", cause.getClass.getName))
-              sequentially(withinLimit)(target => finish(target, QueueJobStatus.Blocked, ErrorType.ApiKeyUnavailable, now))
-          }
-    } yield skipped ++ judged
-  }
+  )(using LoggingContext): Future[Seq[Outcome]] =
+    loadContextStep.loadCredential(userId).flatMap {
+      case CredentialResult.Found(credential) =>
+        judgeAll(targets, credential, now)
+      case CredentialResult.SettingNotFound =>
+        sequentially(targets)(target => finish(target, QueueJobStatus.Skipped, ErrorType.SpamCheckDisabled, now))
+      case CredentialResult.DecryptionFailed(cause) =>
+        warn("スパム判定の API キーを復号できませんでした", kv("userId", userId), kv("failureClass", cause.getClass.getName))
+        sequentially(targets)(target => finish(target, QueueJobStatus.Blocked, ErrorType.ApiKeyUnavailable, now))
+    }
 
   /**
    * ユーザーの対象を順に判定する。API キーやモデルを使えないと分かった時点で、残りは判定せずに終える
@@ -107,14 +94,16 @@ class UserReleaseSpamCheckUseCase @Inject() (
       credential: Credential,
       now: BusinessDateTime
   )(using LoggingContext): Future[Seq[Outcome]] =
-    targets.foldLeft(Future.successful((Vector.empty[Outcome], Option.empty[String]))) { (previous, target) =>
-      previous.flatMap {
-        case (outcomes, Some(blockedReason)) =>
-          finish(target, QueueJobStatus.Blocked, blockedReason, now).map(outcome => (outcomes :+ outcome, Some(blockedReason)))
-        case (outcomes, None) =>
-          judgeOne(target, credential, now).map { case (outcome, blockedReason) => (outcomes :+ outcome, blockedReason) }
+    targets
+      .foldLeft(Future.successful((Vector.empty[Outcome], Option.empty[String]))) { (previous, target) =>
+        previous.flatMap {
+          case (outcomes, Some(blockedReason)) =>
+            finish(target, QueueJobStatus.Blocked, blockedReason, now).map(outcome => (outcomes :+ outcome, Some(blockedReason)))
+          case (outcomes, None) =>
+            judgeOne(target, credential, now).map { case (outcome, blockedReason) => (outcomes :+ outcome, blockedReason) }
+        }
       }
-    }.map(_._1)
+      .map(_._1)
 
   private def judgeOne(
       target: ClaimedTarget,
@@ -221,7 +210,6 @@ private object UserReleaseSpamCheckUseCase {
 
   // user_release_spam_check.last_error_type に保存する値
   object ErrorType {
-    val DailyLimitExceeded = "daily_limit_exceeded"
     val SpamCheckDisabled = "spam_check_disabled"
     val ApiKeyUnavailable = "api_key_unavailable"
     val ReleaseNotFound = "release_not_found"

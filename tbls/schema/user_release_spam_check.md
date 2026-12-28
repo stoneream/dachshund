@@ -41,7 +41,6 @@ CREATE TABLE `user_release_spam_check` (
   UNIQUE KEY `uq_user_release_spam_check_user_release` (`user_id`,`artist_release_id`),
   KEY `fk_user_release_spam_check_artist_release_id` (`artist_release_id`),
   KEY `idx_user_release_spam_check_target` (`deleted`,`status`,`next_attempt_at`,`locked_until`,`id`),
-  KEY `idx_user_release_spam_check_user_judged` (`user_id`,`status`,`judged_at`),
   CONSTRAINT `fk_user_release_spam_check_artist_release_id` FOREIGN KEY (`artist_release_id`) REFERENCES `artist_release` (`id`),
   CONSTRAINT `fk_user_release_spam_check_user_id` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='ユーザー別新着リリースのスパム判定'
@@ -97,7 +96,6 @@ CREATE TABLE `user_release_spam_check` (
 | ---- | ---------- |
 | fk_user_release_spam_check_artist_release_id | KEY fk_user_release_spam_check_artist_release_id (artist_release_id) USING BTREE |
 | idx_user_release_spam_check_target | KEY idx_user_release_spam_check_target (deleted, status, next_attempt_at, locked_until, id) USING BTREE |
-| idx_user_release_spam_check_user_judged | KEY idx_user_release_spam_check_user_judged (user_id, status, judged_at) USING BTREE |
 | PRIMARY | PRIMARY KEY (id) USING BTREE |
 | id | UNIQUE KEY id (id) USING BTREE |
 | uq_user_release_spam_check_user_release | UNIQUE KEY uq_user_release_spam_check_user_release (user_id, artist_release_id) USING BTREE |

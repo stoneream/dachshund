@@ -44,6 +44,3 @@ CREATE UNIQUE INDEX uq_user_release_spam_check_user_release
 
 CREATE INDEX idx_user_release_spam_check_target
   ON user_release_spam_check (deleted, status, next_attempt_at, locked_until, id);
-
-CREATE INDEX idx_user_release_spam_check_user_judged
-  ON user_release_spam_check (user_id, status, judged_at);

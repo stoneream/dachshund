@@ -18,8 +18,7 @@ final case class SpamCheckModel(
     SpamCheckModelOption(
       code = code,
       name = name,
-      estimatedDailyMaxCostUsd =
-        (inputPriceUsdPerMillionTokens * AssumedInputTokens + outputPriceUsdPerMillionTokens * AssumedOutputTokens) / 1000000 * DailyCheckLimit
+      estimatedCostPerCheckUsd = (inputPriceUsdPerMillionTokens * AssumedInputTokens + outputPriceUsdPerMillionTokens * AssumedOutputTokens) / 1000000
     )
 }
 
@@ -34,7 +33,6 @@ object SpamCheckModelCatalog {
   )
 
   // 費用の目安に使う仮定の値。docs/discussion/新着リリースのスパム判定.md の「モデルと費用」と揃える
-  val DailyCheckLimit: Int = 50
   val AssumedInputTokens: Int = 2000
   val AssumedOutputTokens: Int = 500
 

@@ -72,9 +72,9 @@ class SpamCheckSettingEndpointSpec extends AnyFeatureSpec with PlayApplicationDa
       assert(html.contains("""<form class="settings-form" method="post" action="/user-settings/spam-check">"""))
       assert(html.contains("""name="anthropicApiKey""""))
       assert(html.contains("""placeholder="sk-ant-...""""))
-      assert(html.contains("""<option value="claude-opus-5-6" selected>Claude Opus 5.6（約 $0.90）</option>"""))
-      assert(html.contains("""<option value="claude-sonnet-5-6" >Claude Sonnet 5.6（約 $0.45）</option>"""))
-      assert(html.contains("""<option value="claude-haiku-5-5" >Claude Haiku 5.5（約 $0.02）</option>"""))
+      assert(html.contains("""<option value="claude-opus-5-6" selected>Claude Opus 5.6（約 $0.018）</option>"""))
+      assert(html.contains("""<option value="claude-sonnet-5-6" >Claude Sonnet 5.6（約 $0.009）</option>"""))
+      assert(html.contains("""<option value="claude-haiku-5-5" >Claude Haiku 5.5（$0.001 未満）</option>"""))
       assert(!html.contains("/user-settings/spam-check/delete"))
     }
 

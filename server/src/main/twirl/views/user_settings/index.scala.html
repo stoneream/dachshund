@@ -45,15 +45,15 @@
                     </label>
 
                     <label class="settings-field">
-                        <span>判定に使うモデル（1 日の最大費用の目安）</span>
+                        <span>判定に使うモデル（1 件あたりの費用の目安）</span>
                         <select name="spamCheckModelCode">
                             @for(option <- output.spamCheck.modelOptions) {
-                                <option value="@option.code" @if(option.code == output.spamCheck.selectedModelCode) {selected}>@option.name（@option.estimatedDailyMaxCostLabel）</option>
+                                <option value="@option.code" @if(option.code == output.spamCheck.selectedModelCode) {selected}>@option.name（@option.estimatedCostPerCheckLabel）</option>
                             }
                         </select>
                     </label>
 
-                    <p class="settings-note">判定の精度は事前に確認していません。費用の目安は、1 件あたり入力 2,000 トークン、出力 500 トークン、1 日 50 件と仮定した値です。</p>
+                    <p class="settings-note">判定の精度は事前に確認していません。費用の目安は、1 件あたり入力 2,000 トークン、出力 500 トークンと仮定した値です。</p>
                 </fieldset>
 
                 <div class="settings-actions">

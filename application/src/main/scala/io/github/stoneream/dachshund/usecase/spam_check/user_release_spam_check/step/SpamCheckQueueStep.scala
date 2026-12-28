@@ -55,17 +55,6 @@ private[user_release_spam_check] class SpamCheckQueueStep @Inject() (
       }
     }(using databaseExecutor)
 
-  /**
-   * ユーザーごとに、業務日の 0:00 以降に判定した件数を返す
-   */
-  def countJudgedToday(userIds: Seq[Long], now: BusinessDateTime): Future[Map[Long, Int]] =
-    Future {
-      databaseTransaction.readOnly(DatabaseRole.Master) { implicit session =>
-        val startOfBusinessDate = BusinessDateTime.from(now.asOffsetDateTime.toLocalDate.atStartOfDay().atOffset(now.asOffsetDateTime.getOffset))
-        reader.countJudgedSince(userIds, startOfBusinessDate)
-      }
-    }(using databaseExecutor)
-
   def markSucceeded(target: ClaimedTarget, judgement: Judgement, now: BusinessDateTime): Future[Unit] =
     write(writer.markSucceeded(target.id, target.lockToken, judgement, now)(using _))
 

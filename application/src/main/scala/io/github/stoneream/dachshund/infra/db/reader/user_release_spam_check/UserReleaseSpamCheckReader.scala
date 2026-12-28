@@ -138,34 +138,4 @@ class UserReleaseSpamCheckReader @Inject() () {
     }
     targets
   }
-
-  /**
-   * ユーザーごとに、since 以降に判定した件数を返す
-   */
-  def countJudgedSince(
-      userIds: Seq[Long],
-      since: BusinessDateTime
-  )(using DBSession): Map[Long, Int] =
-    if (userIds.isEmpty) {
-      Map.empty
-    } else {
-      sql"""
-        select
-          user_id,
-          count(*) as judged_count
-        from
-          user_release_spam_check
-        where
-          ${sqls.in(sqls"user_id", userIds.distinct)}
-          and status = ${QueueJobStatus.Succeeded.dbValue}
-          and judged_at >= ${since.toLocalDateTime}
-          and deleted = 0
-        group by
-          user_id
-      """
-        .map(rs => rs.long("user_id") -> rs.int("judged_count"))
-        .list
-        .apply()
-        .toMap
-    }
 }

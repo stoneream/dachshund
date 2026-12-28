@@ -68,27 +68,10 @@ class UserReleaseSpamCheckHandlerSpec extends AnyFeatureSpec with DaemonHandlerD
       assert(input.release.labelName.contains("New Label"))
       assert(input.release.credits == Seq("Followed Artist", "Unknown Producer"))
       assert(input.tracks == Seq(SpamCheckInput.Track(1, 1, "New Track", Seq("Unknown Producer"))))
-      assert(input.pastReleases.map(release => (release.name, release.labelName, release.credits)) == Seq(("release-old", Some("Old Label"), Seq("Followed Artist"))))
+      assert(
+        input.pastReleases.map(release => (release.name, release.labelName, release.credits)) == Seq(("release-old", Some("Old Label"), Seq("Followed Artist")))
+      )
       assert(!checkRows().exists(_.artistReleaseId == oldReleaseId))
-    }
-
-    Scenario("1 日の上限に達したユーザーの対象は判定せずに終える") {
-      val client = new RecordingClaudeApiClient(_ => Future.successful(judgement(SpamCheckVerdict.NotSpam)))
-      val userId = databaseTransaction.localTx(DatabaseRole.Master) { implicit session =>
-        val userId = writeUserWithSetting("user-b")
-        (1 to 50).foreach { index =>
-          val releaseId = writeRelease(s"release-judged-$index", createdAt = fixedNow.minus(2.hours), releaseDate = LocalDate.of(2026, 12, 27), label = "Label")
-          insertJudgedRow(userId, releaseId, judgedAt = fixedNow.minus(1.hour))
-        }
-        writeRelease("release-over-limit", createdAt = fixedNow.minus(1.hour), releaseDate = LocalDate.of(2026, 12, 27), label = "Label")
-        userId
-      }
-
-      unsafeRun(createHandler(client).handle())
-
-      assert(client.calls.isEmpty)
-      val overLimit = checkRows().filter(_.status != "SUCCEEDED")
-      assert(overLimit.map(row => (row.userId, row.status, row.verdict, row.lastErrorType)) == Seq((userId, "SKIPPED", None, "daily_limit_exceeded")))
     }
 
     Scenario("API キーが無効な場合は、そのユーザーの残りの対象も判定せずに止める") {
@@ -152,7 +135,8 @@ class UserReleaseSpamCheckHandlerSpec extends AnyFeatureSpec with DaemonHandlerD
 
   private final case class Call(apiKey: String, modelCode: String, input: SpamCheckInput)
 
-  private final class RecordingClaudeApiClient(respond: SpamCheckInput => Future[SpamCheckJudgement]) extends ClaudeApiClient(testApplicationConfig, directIoDispatcher) {
+  private final class RecordingClaudeApiClient(respond: SpamCheckInput => Future[SpamCheckJudgement])
+      extends ClaudeApiClient(testApplicationConfig, directIoDispatcher) {
     val calls = new ConcurrentLinkedQueue[Call]()
 
     override def judgeSpam(apiKey: String, modelCode: String, input: SpamCheckInput)(using LoggingContext): Future[SpamCheckJudgement] = {
@@ -363,20 +347,6 @@ class UserReleaseSpamCheckHandlerSpec extends AnyFeatureSpec with DaemonHandlerD
       deleted = 0L,
       lockVersion = 0L
     ).toUserFollowedArtistDbRow
-
-  private def insertJudgedRow(userId: Long, artistReleaseId: Long, judgedAt: BusinessDateTime)(using DBSession): Unit =
-    sql"""
-      insert into user_release_spam_check (
-        user_id, artist_release_id, status, verdict, judged_at, attempt_count, completed_at,
-        created_at, updated_at, created_user, updated_user
-      ) values (
-        {userId}, {artistReleaseId}, 'SUCCEEDED', 'NOT_SPAM', {judgedAt}, 1, {judgedAt},
-        {judgedAt}, {judgedAt}, 'system', 'system'
-      )
-    """
-      .bindByName("userId" -> userId, "artistReleaseId" -> artistReleaseId, "judgedAt" -> judgedAt.toLocalDateTime)
-      .update
-      .apply()
 
   private def setScheduledAttempt(attemptCount: Int, nextAttemptAt: BusinessDateTime): Unit =
     databaseTransaction.localTx(DatabaseRole.Master) { implicit session =>
