@@ -41,6 +41,9 @@ flowchart TD
 | `POST` | `/user-settings` | ユーザー設定を保存する。             |
 | `POST` | `/user-settings/spam-check` | [スパム判定の設定](user-settings.md#スパム判定の設定)を保存する。 |
 | `POST` | `/user-settings/spam-check/delete` | [スパム判定の設定](user-settings.md#スパム判定の設定)を削除する。 |
+| `GET` | `/spam-check/pending` | [スパム判定で保留中のリリース](spam-check-pending.md)を表示する。 |
+| `POST` | `/spam-check/pending/<spam_check_id>/approve` | [保留中のリリースを playlist に追加する](spam-check-pending.md#プレイリストに追加する)。 |
+| `POST` | `/spam-check/pending/<spam_check_id>/exclude` | [保留中のリリースを除外する](spam-check-pending.md#除外)。 |
 
 ## Cookie
 

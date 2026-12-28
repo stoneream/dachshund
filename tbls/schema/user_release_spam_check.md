@@ -20,6 +20,8 @@ CREATE TABLE `user_release_spam_check` (
   `input_tokens` int DEFAULT NULL COMMENT '判定の入力トークン数',
   `output_tokens` int DEFAULT NULL COMMENT '判定の出力トークン数',
   `judged_at` datetime DEFAULT NULL COMMENT '判定日時',
+  `user_decision` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'ユーザーの判断(ADD_TO_PLAYLIST, EXCLUDE)。判断していない場合はNULL',
+  `user_decided_at` datetime DEFAULT NULL COMMENT 'ユーザーが判断した日時',
   `next_attempt_at` datetime DEFAULT NULL COMMENT '次回試行日時',
   `attempt_count` int NOT NULL DEFAULT '0' COMMENT '試行回数',
   `last_failed_at` datetime DEFAULT NULL COMMENT '最終失敗日時',
@@ -63,6 +65,8 @@ CREATE TABLE `user_release_spam_check` (
 | input_tokens | int |  | true |  |  |  | 判定の入力トークン数 |
 | output_tokens | int |  | true |  |  |  | 判定の出力トークン数 |
 | judged_at | datetime |  | true |  |  |  | 判定日時 |
+| user_decision | varchar(255) |  | true |  |  |  | ユーザーの判断(ADD_TO_PLAYLIST, EXCLUDE)。判断していない場合はNULL |
+| user_decided_at | datetime |  | true |  |  |  | ユーザーが判断した日時 |
 | next_attempt_at | datetime |  | true |  |  |  | 次回試行日時 |
 | attempt_count | int | 0 | false |  |  |  | 試行回数 |
 | last_failed_at | datetime |  | true |  |  |  | 最終失敗日時 |
@@ -132,6 +136,8 @@ erDiagram
   int input_tokens "判定の入力トークン数"
   int output_tokens "判定の出力トークン数"
   datetime judged_at "判定日時"
+  varchar_255_ user_decision "ユーザーの判断(ADD_TO_PLAYLIST, EXCLUDE)。判断していない場合はNULL"
+  datetime user_decided_at "ユーザーが判断した日時"
   datetime next_attempt_at "次回試行日時"
   int attempt_count "試行回数"
   datetime last_failed_at "最終失敗日時"

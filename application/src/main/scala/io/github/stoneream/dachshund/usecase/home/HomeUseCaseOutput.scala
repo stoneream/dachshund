@@ -1,38 +1,21 @@
 package io.github.stoneream.dachshund.usecase.home
 
 import io.github.stoneream.dachshund.lib.datetime.BusinessDateTime
+import io.github.stoneream.dachshund.usecase.common.NewReleaseList
 
-import java.time.{LocalDate, YearMonth}
-
+/**
+ * @param pendingSpamCheckCount スパム判定で保留中のリリースの件数
+ */
 final case class HomeUseCaseOutput(
     now: BusinessDateTime,
     user: Option[HomeUseCaseOutput.HomeUser],
-    newReleaseMonths: Seq[HomeUseCaseOutput.NewReleaseMonth]
+    newReleaseMonths: Seq[NewReleaseList.Month],
+    pendingSpamCheckCount: Int
 )
 
 object HomeUseCaseOutput {
   final case class HomeUser(
       userId: Long,
       displayName: String
-  )
-
-  final case class NewReleaseMonth(
-      releaseMonth: YearMonth,
-      releaseDays: Seq[NewReleaseDay]
-  )
-
-  final case class NewReleaseDay(
-      releaseDate: LocalDate,
-      releases: Seq[NewRelease]
-  )
-
-  final case class NewRelease(
-      artistReleaseId: Long,
-      releaseName: String,
-      releaseType: String,
-      labelName: Option[String],
-      spotifyUrl: String,
-      primaryImageUrl: String,
-      sourceArtistName: String
   )
 }

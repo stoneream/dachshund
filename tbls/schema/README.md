@@ -18,7 +18,7 @@
 | [user_new_release_event](user_new_release_event.md) | 15 | ユーザー別新着リリース履歴 | BASE TABLE |
 | [user_new_release_notification_delivery_queue](user_new_release_notification_delivery_queue.md) | 22 | ユーザー別新着リリース通知配信キュー | BASE TABLE |
 | [user_playlist_setting](user_playlist_setting.md) | 15 | ユーザープレイリスト設定 | BASE TABLE |
-| [user_release_spam_check](user_release_spam_check.md) | 27 | ユーザー別新着リリースのスパム判定 | BASE TABLE |
+| [user_release_spam_check](user_release_spam_check.md) | 29 | ユーザー別新着リリースのスパム判定 | BASE TABLE |
 | [user_session_token](user_session_token.md) | 15 | ユーザーセッション | BASE TABLE |
 | [user_spam_check_setting](user_spam_check_setting.md) | 16 | ユーザー別スパム判定設定 | BASE TABLE |
 | [user_spotify_auth](user_spotify_auth.md) | 11 | Spotify認証識別子 | BASE TABLE |
@@ -366,6 +366,8 @@ erDiagram
   int input_tokens "判定の入力トークン数"
   int output_tokens "判定の出力トークン数"
   datetime judged_at "判定日時"
+  varchar_255_ user_decision "ユーザーの判断(ADD_TO_PLAYLIST, EXCLUDE)。判断していない場合はNULL"
+  datetime user_decided_at "ユーザーが判断した日時"
   datetime next_attempt_at "次回試行日時"
   int attempt_count "試行回数"
   datetime last_failed_at "最終失敗日時"

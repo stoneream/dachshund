@@ -306,6 +306,8 @@ erDiagram
   int input_tokens "判定の入力トークン数"
   int output_tokens "判定の出力トークン数"
   datetime judged_at "判定日時"
+  varchar_255_ user_decision "ユーザーの判断(ADD_TO_PLAYLIST, EXCLUDE)。判断していない場合はNULL"
+  datetime user_decided_at "ユーザーが判断した日時"
   datetime next_attempt_at "次回試行日時"
   int attempt_count "試行回数"
   datetime last_failed_at "最終失敗日時"

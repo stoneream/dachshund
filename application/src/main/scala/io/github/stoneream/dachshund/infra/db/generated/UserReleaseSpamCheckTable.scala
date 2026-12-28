@@ -17,6 +17,8 @@ object UserReleaseSpamCheckTable {
     val InputTokens = "input_tokens"
     val OutputTokens = "output_tokens"
     val JudgedAt = "judged_at"
+    val UserDecision = "user_decision"
+    val UserDecidedAt = "user_decided_at"
     val NextAttemptAt = "next_attempt_at"
     val AttemptCount = "attempt_count"
     val LastFailedAt = "last_failed_at"
@@ -46,6 +48,8 @@ object UserReleaseSpamCheckTable {
       InputTokens,
       OutputTokens,
       JudgedAt,
+      UserDecision,
+      UserDecidedAt,
       NextAttemptAt,
       AttemptCount,
       LastFailedAt,
@@ -82,6 +86,8 @@ object UserReleaseSpamCheckTable {
       inputTokens = rs.intOpt(Columns.InputTokens),
       outputTokens = rs.intOpt(Columns.OutputTokens),
       judgedAt = rs.localDateTimeOpt(Columns.JudgedAt),
+      userDecision = rs.stringOpt(Columns.UserDecision),
+      userDecidedAt = rs.localDateTimeOpt(Columns.UserDecidedAt),
       nextAttemptAt = rs.localDateTimeOpt(Columns.NextAttemptAt),
       attemptCount = rs.int(Columns.AttemptCount),
       lastFailedAt = rs.localDateTimeOpt(Columns.LastFailedAt),

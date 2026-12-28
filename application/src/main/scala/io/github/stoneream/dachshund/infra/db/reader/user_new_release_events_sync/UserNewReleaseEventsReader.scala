@@ -4,6 +4,7 @@ import com.google.inject.{Inject, Singleton}
 import io.github.stoneream.dachshund.infra.db.AuditUser
 import io.github.stoneream.dachshund.infra.db.ex.UserNewReleaseEventSource
 import io.github.stoneream.dachshund.lib.datetime.BusinessDateTime
+import io.github.stoneream.dachshund.model.{QueueJobStatus, SpamCheckVerdict}
 import scalikejdbc.*
 
 import java.time.LocalDateTime
@@ -15,8 +16,11 @@ class UserNewReleaseEventsReader @Inject() () {
       releasedTo: LocalDateTime,
       batchSize: Int,
       detectedAt: BusinessDateTime,
-      detectionSyncCode: String
+      detectionSyncCode: String,
+      spamCheckWaitFrom: LocalDateTime
   )(using DBSession): Seq[UserNewReleaseEventSource] = {
+    // スパム判定が有効なユーザーについては、spamCheckWaitFrom 以降に保存したリリースの判定を待つ。
+    // UNKNOWN と判定したリリースは保留し、保留中画面でユーザーが追加を選んだ場合だけイベントを作成する。
     val query = sql"""
       select
         ufa.user_id,
@@ -37,6 +41,13 @@ class UserNewReleaseEventsReader @Inject() () {
         left join user_new_release_event existing
           on existing.user_id = ufa.user_id
           and existing.artist_release_id = ar.id
+        left join user_spam_check_setting scs
+          on scs.user_id = ufa.user_id
+          and scs.deleted = 0
+        left join user_release_spam_check sc
+          on sc.user_id = ufa.user_id
+          and sc.artist_release_id = ar.id
+          and sc.deleted = 0
       where
         ar.deleted = 0
         and ar.release_date_precision = 'day'
@@ -48,6 +59,18 @@ class UserNewReleaseEventsReader @Inject() () {
           or bl.id is null
         )
         and existing.id is null
+        and (
+          sc.id is null
+          or sc.status <> ${QueueJobStatus.Succeeded.dbValue}
+          or coalesce(sc.verdict, '') <> ${SpamCheckVerdict.Unknown.dbValue}
+        )
+        and not (
+          ar.created_at >= ${spamCheckWaitFrom}
+          and (
+            (sc.id is null and scs.id is not null and ar.created_at >= scs.created_at)
+            or (sc.id is not null and sc.status in (${QueueJobStatus.Scheduled.dbValue}, ${QueueJobStatus.Processing.dbValue}))
+          )
+        )
       order by
         ar.release_date_at desc,
         ar.id asc,

@@ -17,6 +17,8 @@ private[user_new_release_events_sync] class FindMissingUserNewReleaseEventsStep 
     databaseExecutor: DatabaseExecutor
 ) {
   private val ReleaseLookback = 30.days
+  // スパム判定を待つ最大時間。超えた場合は判定なしでイベントを作成する
+  private val SpamCheckMaxWait = 24.hours
 
   def run(
       now: BusinessDateTime,
@@ -34,7 +36,8 @@ private[user_new_release_events_sync] class FindMissingUserNewReleaseEventsStep 
             releasedTo = releasedTo,
             batchSize = batchSize,
             detectedAt = now,
-            detectionSyncCode = detectionSyncCode
+            detectionSyncCode = detectionSyncCode,
+            spamCheckWaitFrom = now.minus(SpamCheckMaxWait).toLocalDateTime
           )
       }
     }(using databaseExecutor)

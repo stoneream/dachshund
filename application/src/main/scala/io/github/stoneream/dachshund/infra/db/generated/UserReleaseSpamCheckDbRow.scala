@@ -14,6 +14,8 @@ final case class UserReleaseSpamCheckDbRow(
     inputTokens: Option[Int],
     outputTokens: Option[Int],
     judgedAt: Option[LocalDateTime],
+    userDecision: Option[String],
+    userDecidedAt: Option[LocalDateTime],
     nextAttemptAt: Option[LocalDateTime],
     attemptCount: Int,
     lastFailedAt: Option[LocalDateTime],

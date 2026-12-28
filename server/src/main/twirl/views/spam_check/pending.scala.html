@@ -1,0 +1,48 @@
+@(output: io.github.stoneream.dachshund.usecase.spam_check.pending.show.SpamCheckPendingShowUseCaseOutput)(implicit request: play.api.mvc.RequestHeader)
+
+@judgementCells(artistReleaseId: Long) = {
+    @for(judgement <- output.judgements.get(artistReleaseId)) {
+        <td class="spam-check-reason">
+            <details>
+                <summary>@judgement.shortReason</summary>
+                <p class="spam-check-detail">@judgement.detailReason</p>
+            </details>
+        </td>
+        <td class="spam-check-actions">
+            <form method="post" action="/spam-check/pending/@judgement.spamCheckId/approve">
+                @helper.CSRF.formField
+                <button class="primary-action" type="submit">プレイリストに追加する</button>
+            </form>
+            <form method="post" action="/spam-check/pending/@judgement.spamCheckId/exclude">
+                @helper.CSRF.formField
+                <button class="secondary-action" type="submit">除外</button>
+            </form>
+        </td>
+    }
+}
+
+@views.html.common.siteHeader(Some(output.user.displayName), "/spam-check/pending")
+
+<main class="page-shell">
+    <section class="home-panel">
+        <header class="home-header">
+            <h1>Pending releases</h1>
+        </header>
+
+        @for(message <- output.successMessage) {
+            <p class="flash-message">@message</p>
+        }
+
+        @for(message <- output.errorMessage) {
+            <p class="flash-message is-error">@message</p>
+        }
+
+        <p class="lead">スパム判定で、スパムかどうかを判断できなかったリリースです。playlist には追加していません。理由の行を開くと、詳しい理由を表示します。</p>
+
+        @if(output.releaseMonths.isEmpty) {
+            <p class="lead">保留中のリリースはありません。</p>
+        } else {
+            @views.html.home.newReleaseDays(output.releaseMonths, Seq("判定理由", "操作"), artistReleaseId => judgementCells(artistReleaseId))
+        }
+    </section>
+</main>

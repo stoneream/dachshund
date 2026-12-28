@@ -1,4 +1,6 @@
-@(newReleaseMonths: Seq[io.github.stoneream.dachshund.usecase.home.HomeUseCaseOutput.NewReleaseMonth])
+@(newReleaseMonths: Seq[io.github.stoneream.dachshund.usecase.common.NewReleaseList.Month], extraHeadings: Seq[String] = Seq.empty, extraCells: Long => Html = (_: Long) => Html(""))
+
+@* extraHeadings と extraCells で、トップページの列の後ろに画面ごとの列を加える。extraCells にはアーティストリリース ID を渡す *@
 
 @releaseTypeLabel(releaseType: String) = @{
     releaseType match {
@@ -24,12 +26,15 @@
                 <th scope="col">種別</th>
                 <th scope="col">レーベル</th>
                 <th class="release-link-heading" scope="col">link</th>
+                @for(heading <- extraHeadings) {
+                    <th scope="col">@heading</th>
+                }
             </tr>
         </thead>
     @for(month <- newReleaseMonths) {
         <tbody class="release-month-group">
             <tr class="release-month-row">
-                <th class="release-month-heading" colspan="7" scope="rowgroup">@monthLabel(month.releaseMonth)</th>
+                <th class="release-month-heading" colspan="@(7 + extraHeadings.size)" scope="rowgroup">@monthLabel(month.releaseMonth)</th>
             </tr>
             @for(day <- month.releaseDays) {
             @for(release <- day.releases) {
@@ -47,6 +52,7 @@
                     <td><span class="release-type">@releaseTypeLabel(release.releaseType)</span></td>
                     <td class="release-label">@release.labelName.getOrElse("-")</td>
                     <td class="release-link-cell"><a class="release-link" href="@release.spotifyUrl" target="_blank" rel="noopener noreferrer">URL</a></td>
+                    @extraCells(release.artistReleaseId)
                 </tr>
             }
             }

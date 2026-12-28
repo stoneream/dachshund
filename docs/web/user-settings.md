@@ -29,7 +29,8 @@ Spotify 上に同名 playlist が存在する場合は、`Dachshund Radar_<UUID>
 ## スパム判定の設定
 
 スパム判定に使う Anthropic の API キーと Claude のモデルを、ユーザーごとに登録する。
-スパム判定の処理は未実装であり、登録した設定はまだ使われない。
+登録後に保存した新着リリースは [user-release-spam-check](../job/user-release-spam-check.md) が判定する。
+`UNKNOWN` と判定したリリースは playlist に追加せず、[保留中画面](spam-check-pending.md)に表示する。
 
 ### 表示
 

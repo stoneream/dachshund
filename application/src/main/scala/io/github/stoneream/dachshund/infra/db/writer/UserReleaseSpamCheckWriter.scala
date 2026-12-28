@@ -3,7 +3,7 @@ package io.github.stoneream.dachshund.infra.db.writer
 import com.google.inject.{Inject, Singleton}
 import io.github.stoneream.dachshund.infra.db.AuditUser
 import io.github.stoneream.dachshund.lib.datetime.BusinessDateTime
-import io.github.stoneream.dachshund.model.QueueJobStatus
+import io.github.stoneream.dachshund.model.{QueueJobStatus, SpamCheckUserDecision}
 import scalikejdbc.*
 
 object UserReleaseSpamCheckWriter {
@@ -216,6 +216,39 @@ class UserReleaseSpamCheckWriter @Inject() () {
         "systemUser" -> AuditUser.System.dbValue,
         "id" -> id,
         "lockToken" -> lockToken
+      )
+      .update
+      .apply()
+
+  /**
+   * 保留中のリリースについて、ユーザーが選んだ扱いを保存する
+   */
+  def markUserDecision(
+      id: Long,
+      userId: Long,
+      decision: SpamCheckUserDecision,
+      now: BusinessDateTime
+  )(using DBSession): Int =
+    sql"""
+      update
+        user_release_spam_check
+      set
+        user_decision = {decision},
+        user_decided_at = {now},
+        updated_at = {now},
+        updated_user = {updatedUser},
+        lock_version = lock_version + 1
+      where
+        id = {id}
+        and user_id = {userId}
+        and user_decision is null
+    """
+      .bindByName(
+        "decision" -> decision.dbValue,
+        "now" -> now.toLocalDateTime,
+        "updatedUser" -> AuditUser.User(userId).dbValue,
+        "id" -> id,
+        "userId" -> userId
       )
       .update
       .apply()

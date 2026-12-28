@@ -17,6 +17,7 @@ import org.scalatest.featurespec.AnyFeatureSpec
 import scalikejdbc.*
 
 import java.time.LocalDate
+import scala.concurrent.duration.*
 
 class UserNewReleaseEventsSyncHandlerSpec extends AnyFeatureSpec with DaemonHandlerDatabaseSpecSupport {
   private given LoggingContext = LoggingContext("user-new-release-events-sync-handler-spec")
@@ -102,6 +103,94 @@ class UserNewReleaseEventsSyncHandlerSpec extends AnyFeatureSpec with DaemonHand
       assert(notificationQueueRows().isEmpty)
     }
   }
+
+  Feature("スパム判定が有効なユーザーの新着リリース") {
+    Scenario("判定が終わっていないリリースは、判定を待ってイベントを作成しない") {
+      databaseTransaction.localTx(DatabaseRole.Master) { implicit session =>
+        val userId = writeUserWithSpamCheck(settingCreatedAt = fixedNow.minus(1.day))
+        val queuedReleaseId = artistReleasesWriter.write(releaseRow("release-queued", createdAt = fixedNow.minus(1.hour)))
+        artistReleasesWriter.write(releaseRow("release-not-queued", createdAt = fixedNow.minus(1.hour)))
+        insertSpamCheck(userId, queuedReleaseId, QueueJobStatus.Scheduled.dbValue, verdict = None)
+      }
+
+      runUntilNoTargets()
+
+      assert(newReleaseEventRows().isEmpty)
+    }
+
+    Scenario("UNKNOWN と判定したリリースは保留し、それ以外の判定と判定なしはイベントを作成する") {
+      databaseTransaction.localTx(DatabaseRole.Master) { implicit session =>
+        val userId = writeUserWithSpamCheck(settingCreatedAt = fixedNow.minus(1.day))
+        Seq(
+          ("release-unknown", QueueJobStatus.Succeeded.dbValue, Some("UNKNOWN")),
+          ("release-not-spam", QueueJobStatus.Succeeded.dbValue, Some("NOT_SPAM")),
+          ("release-spam", QueueJobStatus.Succeeded.dbValue, Some("SPAM")),
+          ("release-skipped", QueueJobStatus.Skipped.dbValue, None)
+        ).foreach { case (code, status, verdict) =>
+          val releaseId = artistReleasesWriter.write(releaseRow(code, createdAt = fixedNow.minus(1.hour)))
+          insertSpamCheck(userId, releaseId, status, verdict)
+        }
+      }
+
+      runUntilNoTargets()
+
+      assert(newReleaseEventRows().map(_.spotifyReleaseCode).toSet == Set("release-not-spam", "release-spam", "release-skipped"))
+    }
+
+    Scenario("24 時間を超えて判定を待ったリリースと、API キーの登録前に保存したリリースは、判定なしでイベントを作成する") {
+      databaseTransaction.localTx(DatabaseRole.Master) { implicit session =>
+        val userId = writeUserWithSpamCheck(settingCreatedAt = fixedNow.minus(3.days))
+        val waitedReleaseId = artistReleasesWriter.write(releaseRow("release-waited", createdAt = fixedNow.minus(25.hours)))
+        insertSpamCheck(userId, waitedReleaseId, QueueJobStatus.Scheduled.dbValue, verdict = None)
+        artistReleasesWriter.write(releaseRow("release-before-setting", createdAt = fixedNow.minus(4.days)))
+      }
+
+      runUntilNoTargets()
+
+      assert(newReleaseEventRows().map(_.spotifyReleaseCode).toSet == Set("release-waited", "release-before-setting"))
+    }
+  }
+
+  // テスト用のジョブ設定は 1 回に 1 件しか作成しないため、作成対象がなくなるまで繰り返す
+  private def runUntilNoTargets(): Unit = {
+    val handler = createInjector(fixedNow).getInstance(classOf[UserNewReleaseEventsSyncHandler])
+    (1 to 10).foreach(_ => unsafeRun(handler.handle()))
+  }
+
+  private def writeUserWithSpamCheck(settingCreatedAt: BusinessDateTime)(using DBSession): Long = {
+    val userId = userWriter.write(Rows.UserRow)
+    followedArtistWriter.write(Rows.followedArtistRow(userId))
+    sql"""
+      insert into user_spam_check_setting (
+        user_id, anthropic_api_key_cipher, anthropic_api_key_nonce, anthropic_api_key_tag,
+        encryption_algorithm, encryption_key_version, model_code, created_at, updated_at, created_user, updated_user
+      ) values (
+        {userId}, x'00', x'00', x'00', 'AES/GCM/NoPadding', 'v1', 'claude-opus-5-6', {createdAt}, {createdAt}, 'system', 'system'
+      )
+    """.bindByName("userId" -> userId, "createdAt" -> settingCreatedAt.toLocalDateTime).update.apply()
+    userId
+  }
+
+  private def releaseRow(code: String, createdAt: BusinessDateTime) =
+    Rows.ArtistReleaseRow.copy(spotifyReleaseCode = code, createdAt = createdAt.toLocalDateTime, updatedAt = createdAt.toLocalDateTime)
+
+  private def insertSpamCheck(userId: Long, artistReleaseId: Long, status: String, verdict: Option[String])(using DBSession): Unit =
+    sql"""
+      insert into user_release_spam_check (
+        user_id, artist_release_id, status, verdict, next_attempt_at, created_at, updated_at, created_user, updated_user
+      ) values (
+        {userId}, {artistReleaseId}, {status}, {verdict}, {now}, {now}, {now}, 'system', 'system'
+      )
+    """
+      .bindByName(
+        "userId" -> userId,
+        "artistReleaseId" -> artistReleaseId,
+        "status" -> status,
+        "verdict" -> verdict,
+        "now" -> fixedNow.toLocalDateTime
+      )
+      .update
+      .apply()
 
   private final case class UserNewReleaseEventRow(
       userName: String,

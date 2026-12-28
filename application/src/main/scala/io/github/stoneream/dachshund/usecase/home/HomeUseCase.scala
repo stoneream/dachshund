@@ -2,15 +2,17 @@ package io.github.stoneream.dachshund.usecase.home
 
 import io.github.stoneream.dachshund.auth.UserSessionContext
 import io.github.stoneream.dachshund.infra.db.reader.home.HomeNewReleaseReader
+import io.github.stoneream.dachshund.infra.db.reader.spam_check_pending.SpamCheckPendingReader
 import io.github.stoneream.dachshund.infra.db.transaction.{DatabaseRole, DatabaseTransaction}
 import io.github.stoneream.dachshund.lib.executor.Executors.DatabaseExecutor
 import io.github.stoneream.dachshund.logging.TraceLogger
 import io.github.stoneream.dachshund.logging.TraceLogger.LoggingContext
 import io.github.stoneream.dachshund.usecase.UseCase
 import io.github.stoneream.dachshund.usecase.home.{HomeUseCaseException => UseCaseException, HomeUseCaseInput => UseCaseInput, HomeUseCaseOutput => UseCaseOutput}
-import io.github.stoneream.dachshund.usecase.home.HomeUseCaseOutput.{HomeUser, NewRelease, NewReleaseDay, NewReleaseMonth}
+import io.github.stoneream.dachshund.usecase.home.HomeUseCaseOutput.HomeUser
+import io.github.stoneream.dachshund.usecase.common.NewReleaseList
 
-import java.time.{LocalTime, YearMonth}
+import java.time.LocalTime
 import scala.concurrent.duration.*
 import com.google.inject.{Inject, Singleton}
 import scala.concurrent.Future
@@ -19,6 +21,7 @@ import scala.concurrent.Future
 class HomeUseCase @Inject() (
     databaseTransaction: DatabaseTransaction,
     homeNewReleaseReader: HomeNewReleaseReader,
+    spamCheckPendingReader: SpamCheckPendingReader,
     databaseExecutor: DatabaseExecutor
 ) extends UseCase[
       UseCaseInput,
@@ -35,7 +38,8 @@ class HomeUseCase @Inject() (
           UseCaseOutput(
             now = input.now,
             user = None,
-            newReleaseMonths = Seq.empty
+            newReleaseMonths = Seq.empty,
+            pendingSpamCheckCount = 0
           )
         )
       case user: UserSessionContext.NormalUser =>
@@ -50,43 +54,26 @@ class HomeUseCase @Inject() (
               limit = 200
             )
           }
-          val newReleaseDays = releases
-            .groupBy(_.releaseDate)
-            .toSeq
-            .sortWith { case ((leftReleaseDate, _), (rightReleaseDate, _)) =>
-              leftReleaseDate.isAfter(rightReleaseDate)
-            }
-            .map { case (releaseDate, dayReleases) =>
-              NewReleaseDay(
-                releaseDate = releaseDate,
-                releases = dayReleases.map { release =>
-                  NewRelease(
-                    artistReleaseId = release.artistReleaseId,
-                    releaseName = release.releaseName,
-                    releaseType = release.releaseType,
-                    labelName = release.labelName,
-                    spotifyUrl = release.spotifyUrl,
-                    primaryImageUrl = release.primaryImageUrl,
-                    sourceArtistName = release.sourceArtistName
-                  )
-                }
-              )
-            }
+          val pendingSpamCheckCount = databaseTransaction.readOnly(DatabaseRole.Master) { implicit session =>
+            spamCheckPendingReader.countPendingReleases(user.userId)
+          }
           UseCaseOutput(
             now = input.now,
             user = Some(HomeUser(userId = user.userId, displayName = user.displayName)),
-            newReleaseMonths = newReleaseDays
-              .groupBy(day => YearMonth.from(day.releaseDate))
-              .toSeq
-              .sortWith { case ((leftMonth, _), (rightMonth, _)) =>
-                leftMonth.isAfter(rightMonth)
-              }
-              .map { case (releaseMonth, releaseDays) =>
-                NewReleaseMonth(
-                  releaseMonth = releaseMonth,
-                  releaseDays = releaseDays.sortWith((leftDay, rightDay) => leftDay.releaseDate.isAfter(rightDay.releaseDate))
+            newReleaseMonths = NewReleaseList.group(
+              releases.map { release =>
+                release.releaseDate -> NewReleaseList.Release(
+                  artistReleaseId = release.artistReleaseId,
+                  releaseName = release.releaseName,
+                  releaseType = release.releaseType,
+                  labelName = release.labelName,
+                  spotifyUrl = release.spotifyUrl,
+                  primaryImageUrl = release.primaryImageUrl,
+                  sourceArtistName = release.sourceArtistName
                 )
               }
+            ),
+            pendingSpamCheckCount = pendingSpamCheckCount
           )
         }(using databaseExecutor)
     }

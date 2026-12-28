@@ -16,6 +16,9 @@
                         </p>
                     }
                     case Some(_) => {
+                        @if(output.pendingSpamCheckCount > 0) {
+                            <p class="pending-notice"><a href="/spam-check/pending">スパム判定で保留中のリリースが @output.pendingSpamCheckCount 件あります</a></p>
+                        }
                         @if(output.newReleaseMonths.isEmpty) {
                             <p class="lead">直近 30 日に表示できる新着リリースはありません。</p>
                         } else {

@@ -451,6 +451,51 @@ h1 {
   white-space: nowrap;
 }
 
+.pending-notice {
+  margin: 24px 0 0;
+  border-left: 4px solid #9a4c2e;
+  background: #fbefe9;
+  padding: 12px 14px;
+  font-weight: 700;
+}
+
+.pending-notice a {
+  color: #7a3b22;
+}
+
+.spam-check-reason {
+  max-width: 220px;
+}
+
+.spam-check-reason summary {
+  overflow: hidden;
+  cursor: pointer;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spam-check-detail {
+  margin: 8px 0 0;
+  color: #4a5560;
+  white-space: pre-wrap;
+}
+
+.spam-check-actions {
+  display: grid;
+  gap: 8px;
+}
+
+.spam-check-actions form {
+  margin: 0;
+}
+
+.spam-check-actions button {
+  width: 100%;
+  min-height: 36px;
+  justify-content: center;
+  white-space: nowrap;
+}
+
 .job-status-panel {
   width: 100%;
   box-sizing: border-box;
@@ -763,8 +808,17 @@ h1 {
   .site-nav-link,
   .release-table th,
   .release-artist,
-  .release-label {
+  .release-label,
+  .spam-check-detail {
     color: #adbac7;
+  }
+
+  .pending-notice {
+    background: #3a2219;
+  }
+
+  .pending-notice a {
+    color: #f0b79d;
   }
 
   .release-table th,

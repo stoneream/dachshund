@@ -33,7 +33,7 @@
 
         <section class="settings-section">
             <h2>Spam check</h2>
-            <p class="settings-note">Anthropic の API キーと、スパム判定に使う Claude のモデルを登録します。スパム判定の処理は準備中です。</p>
+            <p class="settings-note">Anthropic の API キーと、スパム判定に使う Claude のモデルを登録します。登録後に入ってきた新着リリースを判定し、スパムかどうかを判断できなかったリリースは playlist に追加せず、<a href="/spam-check/pending">保留中画面</a>に表示します。スパムと判定したリリースの除外は準備中です。</p>
 
             <form class="settings-form" method="post" action="/user-settings/spam-check">
                 @helper.CSRF.formField
