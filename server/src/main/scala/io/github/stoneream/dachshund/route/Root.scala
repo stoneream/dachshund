@@ -1,6 +1,6 @@
 package io.github.stoneream.dachshund.route
 
-import io.github.stoneream.dachshund.controller.{HomeController, JobStatusController, SpamCheckPendingApproveController, SpamCheckPendingExcludeController, SpamCheckPendingShowController, SpamCheckSettingApplyController, SpamCheckSettingDeleteController, SpotifyAuthController, SpotifySearchTrackController, SpotifyTrackDetailController, UserSettingsController}
+import io.github.stoneream.dachshund.controller.{HomeController, JobStatusController, SpamCheckExcludedRestoreController, SpamCheckExcludedShowController, SpamCheckPendingApproveController, SpamCheckPendingExcludeController, SpamCheckPendingShowController, SpamCheckSettingApplyController, SpamCheckSettingDeleteController, SpotifyAuthController, SpotifySearchTrackController, SpotifyTrackDetailController, UserSettingsController}
 import play.api.routing.Router.Routes
 import play.api.routing.SimpleRouter
 import play.api.routing.sird.*
@@ -16,6 +16,8 @@ class Root @Inject() (
     spamCheckPendingShowController: SpamCheckPendingShowController,
     spamCheckPendingApproveController: SpamCheckPendingApproveController,
     spamCheckPendingExcludeController: SpamCheckPendingExcludeController,
+    spamCheckExcludedShowController: SpamCheckExcludedShowController,
+    spamCheckExcludedRestoreController: SpamCheckExcludedRestoreController,
     jobStatusController: JobStatusController,
     spotifySearchTrackController: SpotifySearchTrackController,
     spotifyTrackDetailController: SpotifyTrackDetailController
@@ -41,6 +43,10 @@ class Root @Inject() (
       spamCheckPendingApproveController.spamCheckPendingApprove(spamCheckId)
     case POST(p"/spam-check/pending/$spamCheckId/exclude") =>
       spamCheckPendingExcludeController.spamCheckPendingExclude(spamCheckId)
+    case GET(p"/spam-check/excluded") =>
+      spamCheckExcludedShowController.spamCheckExcludedShow()
+    case POST(p"/spam-check/excluded/$spamCheckId/restore") =>
+      spamCheckExcludedRestoreController.spamCheckExcludedRestore(spamCheckId)
     case GET(p"/spotify/auth/login") =>
       spotifyAuthController.login()
     case GET(p"/spotify/search-track") =>

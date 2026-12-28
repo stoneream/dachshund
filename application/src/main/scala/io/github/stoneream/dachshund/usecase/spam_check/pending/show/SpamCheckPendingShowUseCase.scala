@@ -1,7 +1,8 @@
 package io.github.stoneream.dachshund.usecase.spam_check.pending.show
 
 import com.google.inject.{Inject, Singleton}
-import io.github.stoneream.dachshund.infra.db.reader.spam_check_pending.SpamCheckPendingReader
+import io.github.stoneream.dachshund.infra.db.reader.spam_check_review.SpamCheckReviewReader
+import io.github.stoneream.dachshund.infra.db.reader.spam_check_review.SpamCheckReviewReader.ReviewList
 import io.github.stoneream.dachshund.infra.db.transaction.{DatabaseRole, DatabaseTransaction}
 import io.github.stoneream.dachshund.lib.executor.Executors.DatabaseExecutor
 import io.github.stoneream.dachshund.logging.TraceLogger
@@ -18,7 +19,7 @@ import scala.concurrent.Future
 @Singleton
 class SpamCheckPendingShowUseCase @Inject() (
     databaseTransaction: DatabaseTransaction,
-    spamCheckPendingReader: SpamCheckPendingReader,
+    spamCheckReviewReader: SpamCheckReviewReader,
     databaseExecutor: DatabaseExecutor
 ) extends UseCase[
       UseCaseInput,
@@ -31,7 +32,7 @@ class SpamCheckPendingShowUseCase @Inject() (
   override def run(input: UseCaseInput)(using LoggingContext): Future[UseCaseOutput] =
     Future {
       val releases = databaseTransaction.readOnly(DatabaseRole.Master) { implicit session =>
-        spamCheckPendingReader.findPendingReleases(input.user.userId, ListLimit)
+        spamCheckReviewReader.findReleases(ReviewList.Pending, input.user.userId, ListLimit)
       }
       UseCaseOutput(
         user = input.user,

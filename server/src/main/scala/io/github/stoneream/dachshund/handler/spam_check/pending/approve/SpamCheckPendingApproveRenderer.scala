@@ -1,7 +1,7 @@
 package io.github.stoneream.dachshund.handler.spam_check.pending.approve
 
 import io.github.stoneream.dachshund.handler.lib.HtmlRendererBase
-import io.github.stoneream.dachshund.handler.spam_check.pending.SpamCheckPendingRequest.redirectToPending
+import io.github.stoneream.dachshund.handler.spam_check.SpamCheckReviewRequest.redirectToPending
 import io.github.stoneream.dachshund.usecase.spam_check.pending.approve.{SpamCheckPendingApproveUseCaseException as UseCaseException, SpamCheckPendingApproveUseCaseOutput as UseCaseOutput}
 import play.api.mvc.Result
 

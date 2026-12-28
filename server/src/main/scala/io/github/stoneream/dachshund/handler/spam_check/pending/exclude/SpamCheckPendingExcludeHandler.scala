@@ -2,7 +2,7 @@ package io.github.stoneream.dachshund.handler.spam_check.pending.exclude
 
 import io.github.stoneream.dachshund.action.TraceAction.TraceRequest
 import io.github.stoneream.dachshund.handler.lib.{HandlerAuthPolicy, HandlerBase, HtmlRendererBase}
-import io.github.stoneream.dachshund.handler.spam_check.pending.SpamCheckPendingRequest
+import io.github.stoneream.dachshund.handler.spam_check.SpamCheckReviewRequest
 import io.github.stoneream.dachshund.lib.datetime.DateTimeService
 import io.github.stoneream.dachshund.lib.executor.Executors.DefaultExecutor
 import io.github.stoneream.dachshund.usecase.spam_check.pending.exclude.{SpamCheckPendingExcludeUseCase as UseCase, SpamCheckPendingExcludeUseCaseException as UseCaseException, SpamCheckPendingExcludeUseCaseInput as UseCaseInput, SpamCheckPendingExcludeUseCaseOutput as UseCaseOutput}
@@ -27,8 +27,8 @@ class SpamCheckPendingExcludeHandler @Inject() (
   override def authPolicy: HandlerAuthPolicy = HandlerAuthPolicy.LoginRequired
 
   override def handle(request: TraceRequest[AnyContent]): Future[UseCaseInput] =
-    validate("spam_check_id")(request.attrs.get(SpamCheckPendingRequest.SpamCheckId)) { value =>
-      SpamCheckPendingRequest.parseSpamCheckId(requiredValue("spam_check_id")(value))
+    validate("spam_check_id")(request.attrs.get(SpamCheckReviewRequest.SpamCheckId)) { value =>
+      SpamCheckReviewRequest.parseSpamCheckId(requiredValue("spam_check_id")(value))
     }.map { spamCheckId =>
       UseCaseInput(now = dateTimeService.now(), user = loggedInUser(request), spamCheckId = spamCheckId)
     }(using defaultExecutor)

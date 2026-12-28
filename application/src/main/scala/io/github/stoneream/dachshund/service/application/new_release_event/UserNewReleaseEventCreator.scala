@@ -58,6 +58,39 @@ class UserNewReleaseEventCreator @Inject() (
     )
   }
 
+  /**
+   * ユーザーの操作で新着リリースイベントを作成する。新着リリースイベントの通常の作成と違い、リリース日を問わない
+   */
+  def createByUser(
+      userId: Long,
+      artistReleaseId: Long,
+      spotifyReleaseCode: String,
+      sourceSpotifyArtistCode: String,
+      detectionSyncCode: String,
+      now: BusinessDateTime
+  )(using DBSession): Result =
+    create(
+      target = UserNewReleaseEventSource(
+        userId = userId,
+        artistReleaseId = artistReleaseId,
+        spotifyReleaseCode = spotifyReleaseCode,
+        sourceSpotifyArtistCode = sourceSpotifyArtistCode,
+        detectedAt = now,
+        detectionSyncCode = detectionSyncCode,
+        createdAt = now,
+        updatedAt = now,
+        deletedAt = None,
+        createdUser = AuditUser.User(userId),
+        updatedUser = AuditUser.User(userId),
+        deletedUser = AuditUser.Empty,
+        deleted = 0L,
+        lockVersion = 0L
+      ),
+      detectionSyncCode = detectionSyncCode,
+      detectedAt = now,
+      auditUser = AuditUser.User(userId)
+    )
+
   private def createPlaylistNotificationQueue(
       userId: Long,
       userNewReleaseEventId: Long,

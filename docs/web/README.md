@@ -44,6 +44,8 @@ flowchart TD
 | `GET` | `/spam-check/pending` | [スパム判定で保留中のリリース](spam-check-pending.md)を表示する。 |
 | `POST` | `/spam-check/pending/<spam_check_id>/approve` | [保留中のリリースを playlist に追加する](spam-check-pending.md#プレイリストに追加する)。 |
 | `POST` | `/spam-check/pending/<spam_check_id>/exclude` | [保留中のリリースを除外する](spam-check-pending.md#除外)。 |
+| `GET` | `/spam-check/excluded` | [スパム判定で除外したリリース](spam-check-excluded.md)を表示する。 |
+| `POST` | `/spam-check/excluded/<spam_check_id>/restore` | [除外を取り消す](spam-check-excluded.md#除外を取り消す)。 |
 
 ## Cookie
 

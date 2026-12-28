@@ -1,0 +1,47 @@
+@(output: io.github.stoneream.dachshund.usecase.spam_check.excluded.show.SpamCheckExcludedShowUseCaseOutput)(implicit request: play.api.mvc.RequestHeader)
+
+@judgementCells(artistReleaseId: Long) = {
+    @for(judgement <- output.judgements.get(artistReleaseId)) {
+        <td class="spam-check-reason">
+            @if(judgement.excludedByUser) {
+                <span class="spam-check-tag">保留中画面で除外</span>
+            }
+            <details>
+                <summary>@judgement.shortReason</summary>
+                <p class="spam-check-detail">@judgement.detailReason</p>
+            </details>
+        </td>
+        <td class="spam-check-actions">
+            <form method="post" action="/spam-check/excluded/@judgement.spamCheckId/restore">
+                @helper.CSRF.formField
+                <button class="secondary-action" type="submit">除外を取り消す</button>
+            </form>
+        </td>
+    }
+}
+
+@views.html.common.siteHeader(Some(output.user.displayName), "/spam-check/excluded")
+
+<main class="page-shell">
+    <section class="home-panel">
+        <header class="home-header">
+            <h1>Excluded releases</h1>
+        </header>
+
+        @for(message <- output.successMessage) {
+            <p class="flash-message">@message</p>
+        }
+
+        @for(message <- output.errorMessage) {
+            <p class="flash-message is-error">@message</p>
+        }
+
+        <p class="lead">スパム判定でスパムと判定したリリースと、<a href="/spam-check/pending">保留中画面</a>で除外したリリースです。playlist には追加していません。除外を取り消すと、playlist に追加します。</p>
+
+        @if(output.releaseMonths.isEmpty) {
+            <p class="lead">除外したリリースはありません。</p>
+        } else {
+            @views.html.home.newReleaseDays(output.releaseMonths, Seq("判定理由", "操作"), artistReleaseId => judgementCells(artistReleaseId))
+        }
+    </section>
+</main>

@@ -8,7 +8,7 @@ title: user-release-spam-check
 
 `UNKNOWN` と判定したリリースは、`user-new-release-events-sync` が新着リリースイベントを作成せずに保留する。
 保留したリリースは[保留中画面](../web/spam-check-pending.md)に表示し、ユーザーが playlist に追加するか除外するかを選ぶ。
-`SPAM` と判定したリリースの除外は、除外履歴画面を作った後で有効にする。それまでは `NOT_SPAM` と同じく新着リリースイベントを作成する。
+`SPAM` と判定したリリースも新着リリースイベントを作成せずに除外し、[除外履歴画面](../web/spam-check-excluded.md)に表示する。ユーザーは除外を取り消せる。
 設計は [新着リリースのスパム判定](../discussion/新着リリースのスパム判定.md) を参照する。
 
 ## 判定の対象

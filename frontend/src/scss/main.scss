@@ -474,6 +474,20 @@ h1 {
   white-space: nowrap;
 }
 
+.lead a,
+.settings-note a {
+  color: #1a7f64;
+  font-weight: 700;
+}
+
+.spam-check-tag {
+  display: inline-block;
+  margin-bottom: 4px;
+  color: #9a4c2e;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
 .spam-check-detail {
   margin: 8px 0 0;
   color: #4a5560;

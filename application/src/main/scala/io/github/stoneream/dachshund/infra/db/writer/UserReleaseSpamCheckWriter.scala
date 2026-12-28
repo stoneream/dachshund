@@ -252,4 +252,38 @@ class UserReleaseSpamCheckWriter @Inject() () {
       )
       .update
       .apply()
+
+  /**
+   * 除外履歴画面で除外を取り消したリリースについて、ユーザーが追加を選んだことを保存する。
+   * SPAM と判定したリリースと、保留中画面で除外したリリースのどちらにも使う
+   */
+  def markRestored(
+      id: Long,
+      userId: Long,
+      now: BusinessDateTime
+  )(using DBSession): Int =
+    sql"""
+      update
+        user_release_spam_check
+      set
+        user_decision = {decision},
+        user_decided_at = {now},
+        updated_at = {now},
+        updated_user = {updatedUser},
+        lock_version = lock_version + 1
+      where
+        id = {id}
+        and user_id = {userId}
+        and (user_decision is null or user_decision = {excludeDecision})
+    """
+      .bindByName(
+        "decision" -> SpamCheckUserDecision.AddToPlaylist.dbValue,
+        "excludeDecision" -> SpamCheckUserDecision.Exclude.dbValue,
+        "now" -> now.toLocalDateTime,
+        "updatedUser" -> AuditUser.User(userId).dbValue,
+        "id" -> id,
+        "userId" -> userId
+      )
+      .update
+      .apply()
 }

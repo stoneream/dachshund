@@ -118,7 +118,7 @@ class UserNewReleaseEventsSyncHandlerSpec extends AnyFeatureSpec with DaemonHand
       assert(newReleaseEventRows().isEmpty)
     }
 
-    Scenario("UNKNOWN と判定したリリースは保留し、それ以外の判定と判定なしはイベントを作成する") {
+    Scenario("UNKNOWN と判定したリリースは保留し、SPAM と判定したリリースは除外し、NOT_SPAM と判定なしはイベントを作成する") {
       databaseTransaction.localTx(DatabaseRole.Master) { implicit session =>
         val userId = writeUserWithSpamCheck(settingCreatedAt = fixedNow.minus(1.day))
         Seq(
@@ -134,7 +134,7 @@ class UserNewReleaseEventsSyncHandlerSpec extends AnyFeatureSpec with DaemonHand
 
       runUntilNoTargets()
 
-      assert(newReleaseEventRows().map(_.spotifyReleaseCode).toSet == Set("release-not-spam", "release-spam", "release-skipped"))
+      assert(newReleaseEventRows().map(_.spotifyReleaseCode).toSet == Set("release-not-spam", "release-skipped"))
     }
 
     Scenario("24 時間を超えて判定を待ったリリースと、API キーの登録前に保存したリリースは、判定なしでイベントを作成する") {

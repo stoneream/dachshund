@@ -2,7 +2,8 @@ package io.github.stoneream.dachshund.usecase.home
 
 import io.github.stoneream.dachshund.auth.UserSessionContext
 import io.github.stoneream.dachshund.infra.db.reader.home.HomeNewReleaseReader
-import io.github.stoneream.dachshund.infra.db.reader.spam_check_pending.SpamCheckPendingReader
+import io.github.stoneream.dachshund.infra.db.reader.spam_check_review.SpamCheckReviewReader
+import io.github.stoneream.dachshund.infra.db.reader.spam_check_review.SpamCheckReviewReader.ReviewList
 import io.github.stoneream.dachshund.infra.db.transaction.{DatabaseRole, DatabaseTransaction}
 import io.github.stoneream.dachshund.lib.executor.Executors.DatabaseExecutor
 import io.github.stoneream.dachshund.logging.TraceLogger
@@ -21,7 +22,7 @@ import scala.concurrent.Future
 class HomeUseCase @Inject() (
     databaseTransaction: DatabaseTransaction,
     homeNewReleaseReader: HomeNewReleaseReader,
-    spamCheckPendingReader: SpamCheckPendingReader,
+    spamCheckReviewReader: SpamCheckReviewReader,
     databaseExecutor: DatabaseExecutor
 ) extends UseCase[
       UseCaseInput,
@@ -55,7 +56,7 @@ class HomeUseCase @Inject() (
             )
           }
           val pendingSpamCheckCount = databaseTransaction.readOnly(DatabaseRole.Master) { implicit session =>
-            spamCheckPendingReader.countPendingReleases(user.userId)
+            spamCheckReviewReader.countReleases(ReviewList.Pending, user.userId)
           }
           UseCaseOutput(
             now = input.now,

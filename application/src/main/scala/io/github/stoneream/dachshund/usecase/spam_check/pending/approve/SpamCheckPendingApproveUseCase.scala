@@ -1,9 +1,8 @@
 package io.github.stoneream.dachshund.usecase.spam_check.pending.approve
 
 import com.google.inject.{Inject, Singleton}
-import io.github.stoneream.dachshund.infra.db.AuditUser
-import io.github.stoneream.dachshund.infra.db.ex.UserNewReleaseEventSource
-import io.github.stoneream.dachshund.infra.db.reader.spam_check_pending.SpamCheckPendingReader
+import io.github.stoneream.dachshund.infra.db.reader.spam_check_review.SpamCheckReviewReader
+import io.github.stoneream.dachshund.infra.db.reader.spam_check_review.SpamCheckReviewReader.ReviewList
 import io.github.stoneream.dachshund.infra.db.transaction.{DatabaseRole, DatabaseTransaction}
 import io.github.stoneream.dachshund.infra.db.writer.UserReleaseSpamCheckWriter
 import io.github.stoneream.dachshund.lib.executor.Executors.{DatabaseExecutor, DefaultExecutor}
@@ -24,7 +23,7 @@ import scala.util.control.NonFatal
 @Singleton
 class SpamCheckPendingApproveUseCase @Inject() (
     databaseTransaction: DatabaseTransaction,
-    spamCheckPendingReader: SpamCheckPendingReader,
+    spamCheckReviewReader: SpamCheckReviewReader,
     userReleaseSpamCheckWriter: UserReleaseSpamCheckWriter,
     userNewReleaseEventCreator: UserNewReleaseEventCreator,
     databaseExecutor: DatabaseExecutor,
@@ -40,28 +39,15 @@ class SpamCheckPendingApproveUseCase @Inject() (
   override def run(input: UseCaseInput)(using LoggingContext): Future[UseCaseOutput] =
     Future {
       databaseTransaction.localTx(DatabaseRole.Master) { implicit session =>
-        spamCheckPendingReader.lockPendingTarget(input.user.userId, input.spamCheckId).map { target =>
+        spamCheckReviewReader.lockTarget(ReviewList.Pending, input.user.userId, input.spamCheckId).map { target =>
           userReleaseSpamCheckWriter.markUserDecision(target.spamCheckId, input.user.userId, SpamCheckUserDecision.AddToPlaylist, input.now)
-          userNewReleaseEventCreator.create(
-            target = UserNewReleaseEventSource(
-              userId = input.user.userId,
-              artistReleaseId = target.artistReleaseId,
-              spotifyReleaseCode = target.spotifyReleaseCode,
-              sourceSpotifyArtistCode = target.sourceSpotifyArtistCode,
-              detectedAt = input.now,
-              detectionSyncCode = DetectionSyncCode,
-              createdAt = input.now,
-              updatedAt = input.now,
-              deletedAt = None,
-              createdUser = AuditUser.User(input.user.userId),
-              updatedUser = AuditUser.User(input.user.userId),
-              deletedUser = AuditUser.Empty,
-              deleted = 0L,
-              lockVersion = 0L
-            ),
+          userNewReleaseEventCreator.createByUser(
+            userId = input.user.userId,
+            artistReleaseId = target.artistReleaseId,
+            spotifyReleaseCode = target.spotifyReleaseCode,
+            sourceSpotifyArtistCode = target.sourceSpotifyArtistCode,
             detectionSyncCode = DetectionSyncCode,
-            detectedAt = input.now,
-            auditUser = AuditUser.User(input.user.userId)
+            now = input.now
           )
         }
       }

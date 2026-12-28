@@ -38,7 +38,7 @@ title: GET /spam-check/pending
 `POST /spam-check/pending/<spam_check_id>/exclude` は、保留中のリリースを除外し、`/spam-check/pending` へ redirect する。
 新着リリースイベントは作成しない。
 
-除外したリリースを元に戻す画面は、まだない。
+除外したリリースは[除外履歴画面](spam-check-excluded.md)に表示し、除外を取り消せる。
 
 ## 操作できない場合
 

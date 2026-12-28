@@ -1,7 +1,8 @@
 package io.github.stoneream.dachshund.usecase.spam_check.pending.exclude
 
 import com.google.inject.{Inject, Singleton}
-import io.github.stoneream.dachshund.infra.db.reader.spam_check_pending.SpamCheckPendingReader
+import io.github.stoneream.dachshund.infra.db.reader.spam_check_review.SpamCheckReviewReader
+import io.github.stoneream.dachshund.infra.db.reader.spam_check_review.SpamCheckReviewReader.ReviewList
 import io.github.stoneream.dachshund.infra.db.transaction.{DatabaseRole, DatabaseTransaction}
 import io.github.stoneream.dachshund.infra.db.writer.UserReleaseSpamCheckWriter
 import io.github.stoneream.dachshund.lib.executor.Executors.{DatabaseExecutor, DefaultExecutor}
@@ -20,7 +21,7 @@ import scala.util.control.NonFatal
 @Singleton
 class SpamCheckPendingExcludeUseCase @Inject() (
     databaseTransaction: DatabaseTransaction,
-    spamCheckPendingReader: SpamCheckPendingReader,
+    spamCheckReviewReader: SpamCheckReviewReader,
     userReleaseSpamCheckWriter: UserReleaseSpamCheckWriter,
     databaseExecutor: DatabaseExecutor,
     defaultExecutor: DefaultExecutor
@@ -34,7 +35,7 @@ class SpamCheckPendingExcludeUseCase @Inject() (
   override def run(input: UseCaseInput)(using LoggingContext): Future[UseCaseOutput] =
     Future {
       databaseTransaction.localTx(DatabaseRole.Master) { implicit session =>
-        spamCheckPendingReader.lockPendingTarget(input.user.userId, input.spamCheckId).map { target =>
+        spamCheckReviewReader.lockTarget(ReviewList.Pending, input.user.userId, input.spamCheckId).map { target =>
           userReleaseSpamCheckWriter.markUserDecision(target.spamCheckId, input.user.userId, SpamCheckUserDecision.Exclude, input.now)
         }
       }

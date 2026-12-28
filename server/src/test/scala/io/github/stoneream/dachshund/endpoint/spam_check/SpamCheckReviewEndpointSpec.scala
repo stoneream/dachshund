@@ -30,7 +30,7 @@ import scalikejdbc.*
 
 import java.time.LocalDate
 
-class SpamCheckPendingEndpointSpec extends AnyFeatureSpec with PlayApplicationDatabaseSupport with OptionValues with IdiomaticMockito {
+class SpamCheckReviewEndpointSpec extends AnyFeatureSpec with PlayApplicationDatabaseSupport with OptionValues with IdiomaticMockito {
   private val dateTimeService = mock[DateTimeService]
   dateTimeService.now() returns fixedNow
 
@@ -57,7 +57,8 @@ class SpamCheckPendingEndpointSpec extends AnyFeatureSpec with PlayApplicationDa
   Feature("保留中画面") {
     Scenario("UNKNOWN と判定し、まだ判断していないリリースだけを、短い理由と詳しい理由と操作ボタンつきで表示する") {
       val user = writeLoggedInUserSession()
-      val pendingId = writePendingRelease(user.userId, JuneReleaseRow.copy(releaseName = "Pending Release"), shortReason = "死去の情報が不確か", detailReason = "名義は過去と一致する")
+      val pendingId =
+        writePendingRelease(user.userId, JuneReleaseRow.copy(releaseName = "Pending Release"), shortReason = "死去の情報が不確か", detailReason = "名義は過去と一致する")
       writeSpamCheck(user.userId, artistReleaseId = writeRelease(JulyFirstReleaseRow), verdict = "NOT_SPAM")
       writeSpamCheck(user.userId, artistReleaseId = writeRelease(JulySecondReleaseRow), verdict = "UNKNOWN", userDecision = Some("EXCLUDE"))
 
@@ -108,7 +109,7 @@ class SpamCheckPendingEndpointSpec extends AnyFeatureSpec with PlayApplicationDa
       val result = route(app, postRequest(s"/spam-check/pending/$pendingId/exclude", user.sessionToken)).value
 
       assert(status(result) == SEE_OTHER)
-      assert(flash(result).get("success").contains("リリースを除外しました。"))
+      assert(flash(result).get("success").contains("リリースを除外しました。除外履歴画面で取り消せます。"))
       assert(userDecision(pendingId) == Some("EXCLUDE"))
       assert(eventRows(user.userId).isEmpty)
     }
@@ -144,6 +145,70 @@ class SpamCheckPendingEndpointSpec extends AnyFeatureSpec with PlayApplicationDa
       val result = route(app, FakeRequest(GET, "/spam-check/pending").withHeaders(HOST -> "localhost:9000")).value
 
       assert(status(result) == SEE_OTHER)
+    }
+  }
+
+  Feature("除外履歴画面") {
+    Scenario("SPAM と判定したリリースと、保留中画面で除外したリリースを表示し、それ以外は表示しない") {
+      val user = writeLoggedInUserSession()
+      val spamId = writeSpamCheck(user.userId, writeRelease(JuneReleaseRow.copy(releaseName = "Spam Release")), verdict = "SPAM", shortReason = "名義が過去と異なる")
+      val userExcludedId = writeSpamCheck(user.userId, writeRelease(JulyFirstReleaseRow), verdict = "UNKNOWN", userDecision = Some("EXCLUDE"))
+      writeSpamCheck(user.userId, writeRelease(JulySecondReleaseRow), verdict = "SPAM", userDecision = Some("ADD_TO_PLAYLIST"))
+      val notSpamRelease = JuneReleaseRow.copy(spotifyReleaseCode = "not-spam", releaseName = "Not Spam Release")
+      writeSpamCheck(user.userId, writeRelease(notSpamRelease), verdict = "NOT_SPAM")
+
+      val result = route(app, getRequest("/spam-check/excluded", user.sessionToken)).value
+      val html = contentAsString(result)
+
+      assert(status(result) == OK)
+      assert(html.contains("Spam Release"))
+      assert(html.contains(JulyFirstReleaseRow.releaseName))
+      assert(!html.contains(JulySecondReleaseRow.releaseName))
+      assert(!html.contains("Not Spam Release"))
+      assert(html.contains("<summary>名義が過去と異なる</summary>"))
+      assert(html.split("保留中画面で除外</span>").length - 1 == 1)
+      assert(html.contains(s"""action="/spam-check/excluded/$spamId/restore""""))
+      assert(html.contains(s"""action="/spam-check/excluded/$userExcludedId/restore""""))
+    }
+
+    Scenario("除外を取り消すと、リリース日が 30 日より前でも新着リリースイベントと playlist 通知キューを作成する") {
+      val user = writeLoggedInUserSession()
+      writePlaylistSetting(user.userId)
+      val oldRelease = JuneReleaseRow.copy(releaseDateText = "2026-05-01", releaseDateAt = Some(LocalDate.of(2026, 5, 1).atStartOfDay()))
+      val spamId = writeSpamCheck(user.userId, writeRelease(oldRelease), verdict = "SPAM")
+      val userExcludedId = writeSpamCheck(user.userId, writeRelease(JulyFirstReleaseRow), verdict = "UNKNOWN", userDecision = Some("EXCLUDE"))
+
+      val spamResult = route(app, postRequest(s"/spam-check/excluded/$spamId/restore", user.sessionToken)).value
+      val userExcludedResult = route(app, postRequest(s"/spam-check/excluded/$userExcludedId/restore", user.sessionToken)).value
+
+      assert(status(spamResult) == SEE_OTHER)
+      assert(redirectLocation(spamResult).value == "/spam-check/excluded")
+      assert(flash(spamResult).get("success").contains("除外を取り消しました。リリースを playlist に追加します。"))
+      assert(flash(userExcludedResult).get("success").contains("除外を取り消しました。リリースを playlist に追加します。"))
+      assert(eventRows(user.userId) == Seq.fill(2)(("spam-check-excluded-restore", s"user:${user.userId}")))
+      assert(countNotificationQueues(user.userId) == 2)
+      assert(userDecision(spamId) == Some("ADD_TO_PLAYLIST"))
+      assert(userDecision(userExcludedId) == Some("ADD_TO_PLAYLIST"))
+      assert(!contentAsString(route(app, getRequest("/spam-check/excluded", user.sessionToken)).value).contains(oldRelease.releaseName))
+    }
+
+    Scenario("ほかのユーザーの除外したリリースや、保留中のリリースは取り消せない") {
+      val user = writeLoggedInUserSession()
+      val otherUserId = databaseTransaction.localTx(DatabaseRole.Master) { implicit session =>
+        userWriter.write(otherUserRow)
+      }
+      val otherSpamId = writeSpamCheck(otherUserId, writeRelease(JuneReleaseRow), verdict = "SPAM")
+      val pendingId = writePendingRelease(user.userId, JulyFirstReleaseRow)
+
+      val otherResult = route(app, postRequest(s"/spam-check/excluded/$otherSpamId/restore", user.sessionToken)).value
+      val pendingResult = route(app, postRequest(s"/spam-check/excluded/$pendingId/restore", user.sessionToken)).value
+
+      assert(flash(otherResult).get("error").contains("対象のリリースは除外されていません。"))
+      assert(flash(pendingResult).get("error").contains("対象のリリースは除外されていません。"))
+      assert(userDecision(otherSpamId).isEmpty)
+      assert(userDecision(pendingId).isEmpty)
+      assert(eventRows(user.userId).isEmpty)
+      assert(eventRows(otherUserId).isEmpty)
     }
   }
 

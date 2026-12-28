@@ -1,23 +1,24 @@
-package io.github.stoneream.dachshund.infra.db.reader.spam_check_pending
+package io.github.stoneream.dachshund.infra.db.reader.spam_check_review
 
 import com.google.inject.{Inject, Singleton}
-import io.github.stoneream.dachshund.infra.db.reader.spam_check_pending.SpamCheckPendingReader.{PendingRelease, PendingTarget}
-import io.github.stoneream.dachshund.model.{QueueJobStatus, SpamCheckVerdict}
+import io.github.stoneream.dachshund.infra.db.reader.spam_check_review.SpamCheckReviewReader.{ReviewList, ReviewRelease, ReviewTarget}
+import io.github.stoneream.dachshund.model.{QueueJobStatus, SpamCheckUserDecision, SpamCheckVerdict}
 import scalikejdbc.*
 
 import java.time.LocalDate
 
 /**
- * スパム判定で UNKNOWN と判定し、ユーザーがまだ判断していないリリース(保留中のリリース)を読む
+ * スパム判定の結果をユーザーが確かめる画面(保留中画面、除外履歴画面)に表示するリリースを読む
  */
 @Singleton
-class SpamCheckPendingReader @Inject() () {
-  def findPendingReleases(userId: Long, limit: Int)(using DBSession): Seq[PendingRelease] =
+class SpamCheckReviewReader @Inject() () {
+  def findReleases(list: ReviewList, userId: Long, limit: Int)(using DBSession): Seq[ReviewRelease] =
     sql"""
       select
         sc.id as spam_check_id,
         sc.short_reason,
         sc.detail_reason,
+        sc.user_decision,
         ar.id as artist_release_id,
         ar.release_name,
         ar.release_type,
@@ -36,7 +37,7 @@ class SpamCheckPendingReader @Inject() () {
           on existing.user_id = sc.user_id
           and existing.artist_release_id = sc.artist_release_id
       where
-        ${pendingCondition(userId)}
+        ${condition(list, userId)}
         and ar.release_date_at is not null
       order by
         ar.release_date_at desc,
@@ -45,10 +46,11 @@ class SpamCheckPendingReader @Inject() () {
       limit ${limit}
     """
       .map { rs =>
-        PendingRelease(
+        ReviewRelease(
           spamCheckId = rs.long("spam_check_id"),
           shortReason = rs.string("short_reason"),
           detailReason = rs.stringOpt("detail_reason").getOrElse(""),
+          excludedByUser = rs.stringOpt("user_decision").contains(SpamCheckUserDecision.Exclude.dbValue),
           artistReleaseId = rs.long("artist_release_id"),
           releaseName = rs.string("release_name"),
           releaseType = rs.string("release_type"),
@@ -62,7 +64,7 @@ class SpamCheckPendingReader @Inject() () {
       .list
       .apply()
 
-  def countPendingReleases(userId: Long)(using DBSession): Int =
+  def countReleases(list: ReviewList, userId: Long)(using DBSession): Int =
     sql"""
       select
         count(*) as pending_count
@@ -73,7 +75,7 @@ class SpamCheckPendingReader @Inject() () {
           on existing.user_id = sc.user_id
           and existing.artist_release_id = sc.artist_release_id
       where
-        ${pendingCondition(userId)}
+        ${condition(list, userId)}
         and ar.release_date_at is not null
     """
       .map(_.int("pending_count"))
@@ -82,9 +84,9 @@ class SpamCheckPendingReader @Inject() () {
       .getOrElse(0)
 
   /**
-   * ユーザーの保留中のリリースを、判断を保存するためにロックして読む
+   * 一覧に表示するリリースを、ユーザーの判断を保存するためにロックして読む
    */
-  def lockPendingTarget(userId: Long, spamCheckId: Long)(using DBSession): Option[PendingTarget] =
+  def lockTarget(list: ReviewList, userId: Long, spamCheckId: Long)(using DBSession): Option[ReviewTarget] =
     sql"""
       select
         sc.id as spam_check_id,
@@ -98,12 +100,12 @@ class SpamCheckPendingReader @Inject() () {
           on existing.user_id = sc.user_id
           and existing.artist_release_id = sc.artist_release_id
       where
-        ${pendingCondition(userId)}
+        ${condition(list, userId)}
         and sc.id = ${spamCheckId}
       for update of sc
     """
       .map { rs =>
-        PendingTarget(
+        ReviewTarget(
           spamCheckId = rs.long("spam_check_id"),
           artistReleaseId = rs.long("artist_release_id"),
           spotifyReleaseCode = rs.string("spotify_release_code"),
@@ -113,24 +115,46 @@ class SpamCheckPendingReader @Inject() () {
       .single
       .apply()
 
-  // 判定後に、判定を待ちきれずにイベントを作成したリリースは保留しない
-  private def pendingCondition(userId: Long): SQLSyntax =
+  // 判定を待ちきれずに、判定より前にイベントを作成したリリースは表示しない
+  private def condition(list: ReviewList, userId: Long): SQLSyntax = {
+    val listCondition = list match {
+      case ReviewList.Pending =>
+        sqls"sc.verdict = ${SpamCheckVerdict.Unknown.dbValue} and sc.user_decision is null"
+      case ReviewList.Excluded =>
+        sqls"""(
+          (sc.verdict = ${SpamCheckVerdict.Spam.dbValue} and sc.user_decision is null)
+          or sc.user_decision = ${SpamCheckUserDecision.Exclude.dbValue}
+        )"""
+    }
     sqls"""
       sc.user_id = ${userId}
       and sc.deleted = 0
       and sc.status = ${QueueJobStatus.Succeeded.dbValue}
-      and sc.verdict = ${SpamCheckVerdict.Unknown.dbValue}
-      and sc.user_decision is null
+      and ${listCondition}
       and ar.deleted = 0
       and existing.id is null
     """
+  }
 }
 
-object SpamCheckPendingReader {
-  final case class PendingRelease(
+object SpamCheckReviewReader {
+  enum ReviewList {
+
+    /** UNKNOWN と判定し、ユーザーがまだ判断していないリリース */
+    case Pending
+
+    /** SPAM と判定したリリースと、保留中画面でユーザーが除外したリリース */
+    case Excluded
+  }
+
+  /**
+   * @param excludedByUser 保留中画面でユーザーが除外したか
+   */
+  final case class ReviewRelease(
       spamCheckId: Long,
       shortReason: String,
       detailReason: String,
+      excludedByUser: Boolean,
       artistReleaseId: Long,
       releaseName: String,
       releaseType: String,
@@ -141,7 +165,7 @@ object SpamCheckPendingReader {
       sourceArtistName: String
   )
 
-  final case class PendingTarget(
+  final case class ReviewTarget(
       spamCheckId: Long,
       artistReleaseId: Long,
       spotifyReleaseCode: String,

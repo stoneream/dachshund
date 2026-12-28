@@ -20,7 +20,8 @@ class UserNewReleaseEventsReader @Inject() () {
       spamCheckWaitFrom: LocalDateTime
   )(using DBSession): Seq[UserNewReleaseEventSource] = {
     // スパム判定が有効なユーザーについては、spamCheckWaitFrom 以降に保存したリリースの判定を待つ。
-    // UNKNOWN と判定したリリースは保留し、保留中画面でユーザーが追加を選んだ場合だけイベントを作成する。
+    // UNKNOWN と判定したリリースは保留し、SPAM と判定したリリースは除外する。
+    // どちらも、保留中画面または除外履歴画面でユーザーが追加を選んだ場合だけイベントを作成する。
     val query = sql"""
       select
         ufa.user_id,
@@ -62,7 +63,7 @@ class UserNewReleaseEventsReader @Inject() () {
         and (
           sc.id is null
           or sc.status <> ${QueueJobStatus.Succeeded.dbValue}
-          or coalesce(sc.verdict, '') <> ${SpamCheckVerdict.Unknown.dbValue}
+          or coalesce(sc.verdict, '') not in (${SpamCheckVerdict.Unknown.dbValue}, ${SpamCheckVerdict.Spam.dbValue})
         )
         and not (
           ar.created_at >= ${spamCheckWaitFrom}

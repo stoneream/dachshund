@@ -37,7 +37,7 @@
             <p class="flash-message is-error">@message</p>
         }
 
-        <p class="lead">スパム判定で、スパムかどうかを判断できなかったリリースです。playlist には追加していません。理由の行を開くと、詳しい理由を表示します。</p>
+        <p class="lead">スパム判定で、スパムかどうかを判断できなかったリリースです。playlist には追加していません。理由の行を開くと、詳しい理由を表示します。除外したリリースは<a href="/spam-check/excluded">除外履歴画面</a>で確認でき、除外を取り消せます。</p>
 
         @if(output.releaseMonths.isEmpty) {
             <p class="lead">保留中のリリースはありません。</p>
