@@ -1,8 +1,9 @@
 package io.github.stoneream.dachshund.daemon.job
 
 import io.github.stoneream.dachshund.daemon.config.SpotifyAccessTokenRefreshJobConfig
-import io.github.stoneream.dachshund.daemon.config.{ArtistReleaseSyncQueueJobConfig, ArtistReleasesSyncJobConfig, FollowedArtistsSyncJobConfig, FollowedArtistsSyncQueueJobConfig, JobName, JobRetryPolicy, JobSchedule, JobSetting, UserNewReleaseEventsSyncJobConfig, UserNewReleaseNotificationDeliveryQueueJobConfig, UserReleaseSpamCheckJobConfig}
+import io.github.stoneream.dachshund.daemon.config.{ArtistReleaseSyncQueueJobConfig, ArtistReleasesSyncJobConfig, FollowedArtistsSyncJobConfig, FollowedArtistsSyncQueueJobConfig, JobName, JobRetryPolicy, JobSchedule, JobSetting, UserNewReleaseEventsSyncJobConfig, UserNewReleaseNotificationDeliveryQueueJobConfig, UserReleaseSpamCheckJobConfig, UserWebhookNotificationDeliveryJobConfig}
 import io.github.stoneream.dachshund.daemon.handler.spam_check.user_release_spam_check.{UserReleaseSpamCheckHandler, UserReleaseSpamCheckJob}
+import io.github.stoneream.dachshund.daemon.handler.webhook.user_webhook_notification_delivery.{UserWebhookNotificationDeliveryHandler, UserWebhookNotificationDeliveryJob}
 import io.github.stoneream.dachshund.daemon.handler.spotify.{SpotifyAccessTokenRefreshJob, SpotifyAccessTokenRefreshJobHandler}
 import io.github.stoneream.dachshund.daemon.handler.spotify.artist_release_sync_queue.{ArtistReleaseSyncQueueHandler, ArtistReleaseSyncQueueJob}
 import io.github.stoneream.dachshund.daemon.handler.spotify.artist_releases_sync.{ArtistReleasesSyncHandler, ArtistReleasesSyncJob}
@@ -29,6 +30,8 @@ class JobLoaderImplSpec extends AnyFeatureSpec with IdiomaticMockito {
       val userNewReleaseNotificationDeliveryQueueJob =
         new UserNewReleaseNotificationDeliveryQueueJob(mock[UserNewReleaseNotificationDeliveryQueueHandler], userNewReleaseNotificationDeliveryQueueJobConfig)
       val userReleaseSpamCheckJob = new UserReleaseSpamCheckJob(mock[UserReleaseSpamCheckHandler], userReleaseSpamCheckJobConfig)
+      val userWebhookNotificationDeliveryJob =
+        new UserWebhookNotificationDeliveryJob(mock[UserWebhookNotificationDeliveryHandler], userWebhookNotificationDeliveryJobConfig)
       val loader = new JobLoaderImpl(
         spotifyJob,
         followedJob,
@@ -37,7 +40,8 @@ class JobLoaderImplSpec extends AnyFeatureSpec with IdiomaticMockito {
         artistReleasesSyncJob,
         userNewReleaseEventsSyncJob,
         userNewReleaseNotificationDeliveryQueueJob,
-        userReleaseSpamCheckJob
+        userReleaseSpamCheckJob,
+        userWebhookNotificationDeliveryJob
       )
 
       val jobs = unsafeRun(loader.load())
@@ -51,7 +55,8 @@ class JobLoaderImplSpec extends AnyFeatureSpec with IdiomaticMockito {
           JobName("artist-releases-sync"),
           JobName("user-new-release-events-sync"),
           JobName("user-new-release-notification-delivery-queue"),
-          JobName("user-release-spam-check")
+          JobName("user-release-spam-check"),
+          JobName("user-webhook-notification-delivery")
         )
       )
     }
@@ -70,6 +75,8 @@ class JobLoaderImplSpec extends AnyFeatureSpec with IdiomaticMockito {
       val userNewReleaseNotificationDeliveryQueueJob =
         new UserNewReleaseNotificationDeliveryQueueJob(mock[UserNewReleaseNotificationDeliveryQueueHandler], userNewReleaseNotificationDeliveryQueueJobConfig)
       val userReleaseSpamCheckJob = new UserReleaseSpamCheckJob(mock[UserReleaseSpamCheckHandler], userReleaseSpamCheckJobConfig)
+      val userWebhookNotificationDeliveryJob =
+        new UserWebhookNotificationDeliveryJob(mock[UserWebhookNotificationDeliveryHandler], userWebhookNotificationDeliveryJobConfig)
       val loader = new JobLoaderImpl(
         spotifyJob,
         followedJob,
@@ -78,7 +85,8 @@ class JobLoaderImplSpec extends AnyFeatureSpec with IdiomaticMockito {
         artistReleasesSyncJob,
         userNewReleaseEventsSyncJob,
         userNewReleaseNotificationDeliveryQueueJob,
-        userReleaseSpamCheckJob
+        userReleaseSpamCheckJob,
+        userWebhookNotificationDeliveryJob
       )
 
       val jobs = unsafeRun(loader.load())
@@ -91,7 +99,8 @@ class JobLoaderImplSpec extends AnyFeatureSpec with IdiomaticMockito {
           JobName("artist-releases-sync"),
           JobName("user-new-release-events-sync"),
           JobName("user-new-release-notification-delivery-queue"),
-          JobName("user-release-spam-check")
+          JobName("user-release-spam-check"),
+          JobName("user-webhook-notification-delivery")
         )
       )
     }
@@ -193,6 +202,19 @@ class JobLoaderImplSpec extends AnyFeatureSpec with IdiomaticMockito {
       ),
       batchSize = 20,
       processingLease = 15.minutes
+    )
+
+  private def userWebhookNotificationDeliveryJobConfig: UserWebhookNotificationDeliveryJobConfig =
+    UserWebhookNotificationDeliveryJobConfig(
+      setting = JobSetting(
+        name = JobName("user-webhook-notification-delivery"),
+        enabled = true,
+        schedule = JobSchedule.Every(1.minute),
+        timeout = 5.minutes,
+        retryPolicy = jobRetryPolicy
+      ),
+      batchSize = 50,
+      processingLease = 5.minutes
     )
 
   private def jobRetryPolicy: JobRetryPolicy =

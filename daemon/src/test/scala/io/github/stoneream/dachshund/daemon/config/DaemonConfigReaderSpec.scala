@@ -21,6 +21,7 @@ class DaemonConfigReaderSpec extends AnyFeatureSpec {
       val userNewReleaseEventsSyncJobConfig = result.jobs.userNewReleaseEventsSync
       val userNewReleaseNotificationDeliveryQueueJobConfig = result.jobs.userNewReleaseNotificationDeliveryQueue
       val userReleaseSpamCheckJobConfig = result.jobs.userReleaseSpamCheck
+      val userWebhookNotificationDeliveryJobConfig = result.jobs.userWebhookNotificationDelivery
       val commonJobConfig: JobConfig = jobConfig
       val followedCommonJobConfig: JobConfig = followedArtistsSyncQueueJobConfig
       val syncCommonJobConfig: JobConfig = followedArtistsSyncJobConfig
@@ -81,6 +82,11 @@ class DaemonConfigReaderSpec extends AnyFeatureSpec {
       assert(userReleaseSpamCheckJobConfig.setting.timeout == 10.minutes)
       assert(userReleaseSpamCheckJobConfig.batchSize == 20)
       assert(userReleaseSpamCheckJobConfig.processingLease == 15.minutes)
+      assert(userWebhookNotificationDeliveryJobConfig.setting.name == JobName("user-webhook-notification-delivery"))
+      assert(userWebhookNotificationDeliveryJobConfig.setting.enabled)
+      assert(userWebhookNotificationDeliveryJobConfig.setting.timeout == 5.minutes)
+      assert(userWebhookNotificationDeliveryJobConfig.batchSize == 50)
+      assert(userWebhookNotificationDeliveryJobConfig.processingLease == 5.minutes)
     }
 
     Scenario("Spotify access token refresh job の enabled が false の場合は false として読み込む") {
@@ -366,6 +372,14 @@ class DaemonConfigReaderSpec extends AnyFeatureSpec {
          |${resolvedRetryConfig.linesIterator.map(line => s"    $line").mkString("\n")}
          |    batch-size = 20
          |    processing-lease = 15m
+         |  }
+         |  user-webhook-notification-delivery {
+         |    enabled = true
+         |    interval = 1m
+         |    timeout = 5m
+         |${resolvedRetryConfig.linesIterator.map(line => s"    $line").mkString("\n")}
+         |    batch-size = 50
+         |    processing-lease = 5m
          |  }
          |}
          |}

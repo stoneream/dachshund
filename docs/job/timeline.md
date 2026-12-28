@@ -33,6 +33,7 @@ flowchart TD
     EV["user-new-release-events-sync<br/>ユーザーごとの新着リリースを作成<br/>↻ 1m"]
     ND["user-new-release-notification-delivery-queue<br/>新着リリースをユーザーの playlist に追加<br/>↻ 1m"]
     SC["user-release-spam-check<br/>新着リリースをスパム判定<br/>↻ 1m"]
+    WH["user-webhook-notification-delivery<br/>判定結果を webhook で通知<br/>↻ 1m"]
 
     day -.->|当日分のキューを作成| FQ
     day -.->|当日分のキューを作成| AQ
@@ -43,6 +44,7 @@ flowchart TD
     EV -->|通知キュー| ND
     AS -->|リリース| SC
     SC -.->|判定結果| EV
+    SC -->|通知キュー| WH
 ```
 
 `followed-artists-sync-queue` と `artist-release-sync-queue` は、日本時間 0:00 に日付が変わると当日分のキューを作成する。

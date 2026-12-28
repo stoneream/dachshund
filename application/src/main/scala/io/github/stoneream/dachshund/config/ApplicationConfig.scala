@@ -6,6 +6,7 @@ import io.github.stoneream.dachshund.config.database.DatabaseConfig
 import io.github.stoneream.dachshund.config.anthropic.AnthropicConfig
 import io.github.stoneream.dachshund.config.spotify.SpotifyConfig
 import io.github.stoneream.dachshund.config.reccobeats.ReccoBeatsConfig
+import io.github.stoneream.dachshund.config.webhook.WebhookConfig
 import pureconfig.ConfigReader
 
 final case class ApplicationConfig(
@@ -14,5 +15,6 @@ final case class ApplicationConfig(
     cookie: CookieConfig,
     spotify: SpotifyConfig,
     reccobeats: ReccoBeatsConfig,
-    anthropic: AnthropicConfig
+    anthropic: AnthropicConfig,
+    webhook: WebhookConfig
 ) derives ConfigReader

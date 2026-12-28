@@ -3,7 +3,7 @@ package io.github.stoneream.dachshund.daemon.module
 import com.google.inject.{AbstractModule, Provides, Singleton}
 import com.typesafe.config.{Config, ConfigFactory}
 import io.github.stoneream.dachshund.config.{ApplicationConfig, ApplicationConfigReader}
-import io.github.stoneream.dachshund.daemon.config.{ArtistReleaseSyncQueueJobConfig, ArtistReleasesSyncJobConfig, DaemonConfig, DaemonConfigReader, FollowedArtistsSyncJobConfig, FollowedArtistsSyncQueueJobConfig, SpotifyAccessTokenRefreshJobConfig, UserNewReleaseEventsSyncJobConfig, UserNewReleaseNotificationDeliveryQueueJobConfig, UserReleaseSpamCheckJobConfig}
+import io.github.stoneream.dachshund.daemon.config.{ArtistReleaseSyncQueueJobConfig, ArtistReleasesSyncJobConfig, DaemonConfig, DaemonConfigReader, FollowedArtistsSyncJobConfig, FollowedArtistsSyncQueueJobConfig, SpotifyAccessTokenRefreshJobConfig, UserNewReleaseEventsSyncJobConfig, UserNewReleaseNotificationDeliveryQueueJobConfig, UserReleaseSpamCheckJobConfig, UserWebhookNotificationDeliveryJobConfig}
 import io.github.stoneream.dachshund.daemon.job.{JobLoader, JobLoaderImpl, JobRunner, JobRunnerImpl, JobScheduler, JobSchedulerImpl}
 import io.github.stoneream.dachshund.lib.executor.Executors.{DatabaseExecutor, DefaultExecutor, IoDispatcher}
 import io.github.stoneream.dachshund.service.application.artist_release_sync_queue.{ArtistReleaseSyncQueueService, ArtistReleaseSyncQueueServiceImpl}
@@ -96,4 +96,9 @@ class DaemonModule(
   @Singleton
   def provideUserReleaseSpamCheckJobConfig(daemonConfig: DaemonConfig): UserReleaseSpamCheckJobConfig =
     daemonConfig.jobs.userReleaseSpamCheck
+
+  @Provides
+  @Singleton
+  def provideUserWebhookNotificationDeliveryJobConfig(daemonConfig: DaemonConfig): UserWebhookNotificationDeliveryJobConfig =
+    daemonConfig.jobs.userWebhookNotificationDelivery
 }

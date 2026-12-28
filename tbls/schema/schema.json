@@ -4257,6 +4257,409 @@
         }
       ],
       "def": "CREATE TABLE `user_spotify_authorization_refresh_queue` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `authorization_id` bigint unsigned NOT NULL COMMENT 'Spotify認可情報ID',\n  `status` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'SCHEDULED' COMMENT 'キュー状態(SCHEDULED, PROCESSING, SUCCEEDED, FAILED, BLOCKED, SKIPPED)',\n  `next_attempt_at` datetime DEFAULT NULL COMMENT '次回試行日時',\n  `attempt_count` int NOT NULL DEFAULT '0' COMMENT '試行回数',\n  `last_failed_at` datetime DEFAULT NULL COMMENT '最終失敗日時',\n  `last_error_type` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '最終エラー種別',\n  `lock_token` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '処理ロックトークン',\n  `locked_until` datetime DEFAULT NULL COMMENT '処理ロック期限',\n  `last_attempted_at` datetime DEFAULT NULL COMMENT '最終試行日時',\n  `completed_at` datetime DEFAULT NULL COMMENT '処理完了日時',\n  `created_at` datetime NOT NULL COMMENT '作成日時',\n  `updated_at` datetime NOT NULL COMMENT '更新日時',\n  `deleted_at` datetime DEFAULT NULL COMMENT '削除日時',\n  `created_user` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '作成者',\n  `updated_user` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '更新者',\n  `deleted_user` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '削除者',\n  `deleted` bigint NOT NULL DEFAULT '0' COMMENT '論理削除フラグ(0=有効、1=無効)',\n  `lock_version` bigint NOT NULL DEFAULT '0' COMMENT '楽観ロックバージョン',\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `id` (`id`),\n  UNIQUE KEY `uq_user_spotify_authorization_refresh_queue_authorization_id` (`authorization_id`),\n  KEY `idx_user_spotify_authorization_refresh_queue_target` (`deleted`,`status`,`next_attempt_at`,`locked_until`,`id`),\n  CONSTRAINT `fk_user_spotify_authorization_refresh_queue_authorization_id` FOREIGN KEY (`authorization_id`) REFERENCES `user_spotify_authorization` (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='ユーザーSpotify認可更新キュー'"
+    },
+    {
+      "name": "user_webhook_notification_queue",
+      "type": "BASE TABLE",
+      "comment": "ユーザー別webhook通知キュー",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint unsigned",
+          "nullable": false,
+          "extra_def": "auto_increment"
+        },
+        {
+          "name": "user_id",
+          "type": "bigint unsigned",
+          "nullable": false,
+          "comment": "ユーザーID"
+        },
+        {
+          "name": "notification_type",
+          "type": "varchar(255)",
+          "nullable": false,
+          "comment": "通知種別(SPAM_CHECK_PENDING, SPAM_CHECK_GAVE_UP, SPAM_CHECK_INVALID_API_KEY, SPAM_CHECK_MODEL_NOT_AVAILABLE)"
+        },
+        {
+          "name": "message_text",
+          "type": "text",
+          "nullable": false,
+          "comment": "通知本文"
+        },
+        {
+          "name": "dedupe_key",
+          "type": "varchar(255)",
+          "nullable": true,
+          "comment": "重複送信を防ぐキー。同じユーザーで同じ値の通知は1件だけ作成する。不要な場合はNULL"
+        },
+        {
+          "name": "status",
+          "type": "varchar(255)",
+          "nullable": false,
+          "default": "SCHEDULED",
+          "comment": "キュー状態(SCHEDULED, PROCESSING, SUCCEEDED, FAILED, SKIPPED)"
+        },
+        {
+          "name": "next_attempt_at",
+          "type": "datetime",
+          "nullable": false,
+          "comment": "次回試行日時"
+        },
+        {
+          "name": "attempt_count",
+          "type": "int",
+          "nullable": false,
+          "default": "0",
+          "comment": "試行回数"
+        },
+        {
+          "name": "last_failed_at",
+          "type": "datetime",
+          "nullable": true,
+          "comment": "最終失敗日時"
+        },
+        {
+          "name": "last_error_type",
+          "type": "varchar(255)",
+          "nullable": false,
+          "default": "",
+          "comment": "最終エラー種別"
+        },
+        {
+          "name": "lock_token",
+          "type": "varchar(255)",
+          "nullable": false,
+          "default": "",
+          "comment": "処理ロックトークン"
+        },
+        {
+          "name": "locked_until",
+          "type": "datetime",
+          "nullable": true,
+          "comment": "処理ロック期限"
+        },
+        {
+          "name": "last_attempted_at",
+          "type": "datetime",
+          "nullable": true,
+          "comment": "最終試行日時"
+        },
+        {
+          "name": "completed_at",
+          "type": "datetime",
+          "nullable": true,
+          "comment": "処理完了日時"
+        },
+        {
+          "name": "created_at",
+          "type": "datetime",
+          "nullable": false,
+          "comment": "作成日時"
+        },
+        {
+          "name": "updated_at",
+          "type": "datetime",
+          "nullable": false,
+          "comment": "更新日時"
+        },
+        {
+          "name": "deleted_at",
+          "type": "datetime",
+          "nullable": true,
+          "comment": "削除日時"
+        },
+        {
+          "name": "created_user",
+          "type": "varchar(255)",
+          "nullable": false,
+          "comment": "作成者"
+        },
+        {
+          "name": "updated_user",
+          "type": "varchar(255)",
+          "nullable": false,
+          "comment": "更新者"
+        },
+        {
+          "name": "deleted_user",
+          "type": "varchar(255)",
+          "nullable": false,
+          "default": "",
+          "comment": "削除者"
+        },
+        {
+          "name": "deleted",
+          "type": "bigint",
+          "nullable": false,
+          "default": "0",
+          "comment": "論理削除フラグ(0=有効、1=無効)"
+        },
+        {
+          "name": "lock_version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "0",
+          "comment": "楽観ロックバージョン"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "idx_user_webhook_notification_queue_target",
+          "def": "KEY idx_user_webhook_notification_queue_target (deleted, status, next_attempt_at, id) USING BTREE",
+          "table": "user_webhook_notification_queue",
+          "columns": [
+            "deleted",
+            "status",
+            "next_attempt_at",
+            "id"
+          ]
+        },
+        {
+          "name": "PRIMARY",
+          "def": "PRIMARY KEY (id) USING BTREE",
+          "table": "user_webhook_notification_queue",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "id",
+          "def": "UNIQUE KEY id (id) USING BTREE",
+          "table": "user_webhook_notification_queue",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "uq_user_webhook_notification_queue_dedupe",
+          "def": "UNIQUE KEY uq_user_webhook_notification_queue_dedupe (user_id, dedupe_key) USING BTREE",
+          "table": "user_webhook_notification_queue",
+          "columns": [
+            "user_id",
+            "dedupe_key"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "fk_user_webhook_notification_queue_user_id",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (user_id) REFERENCES user (id)",
+          "table": "user_webhook_notification_queue",
+          "referenced_table": "user",
+          "columns": [
+            "user_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "id",
+          "type": "UNIQUE",
+          "def": "UNIQUE KEY id (id)",
+          "table": "user_webhook_notification_queue",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "PRIMARY",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "user_webhook_notification_queue",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "uq_user_webhook_notification_queue_dedupe",
+          "type": "UNIQUE",
+          "def": "UNIQUE KEY uq_user_webhook_notification_queue_dedupe (user_id, dedupe_key)",
+          "table": "user_webhook_notification_queue",
+          "columns": [
+            "user_id",
+            "dedupe_key"
+          ]
+        }
+      ],
+      "def": "CREATE TABLE `user_webhook_notification_queue` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `user_id` bigint unsigned NOT NULL COMMENT 'ユーザーID',\n  `notification_type` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '通知種別(SPAM_CHECK_PENDING, SPAM_CHECK_GAVE_UP, SPAM_CHECK_INVALID_API_KEY, SPAM_CHECK_MODEL_NOT_AVAILABLE)',\n  `message_text` text COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '通知本文',\n  `dedupe_key` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '重複送信を防ぐキー。同じユーザーで同じ値の通知は1件だけ作成する。不要な場合はNULL',\n  `status` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'SCHEDULED' COMMENT 'キュー状態(SCHEDULED, PROCESSING, SUCCEEDED, FAILED, SKIPPED)',\n  `next_attempt_at` datetime NOT NULL COMMENT '次回試行日時',\n  `attempt_count` int NOT NULL DEFAULT '0' COMMENT '試行回数',\n  `last_failed_at` datetime DEFAULT NULL COMMENT '最終失敗日時',\n  `last_error_type` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '最終エラー種別',\n  `lock_token` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '処理ロックトークン',\n  `locked_until` datetime DEFAULT NULL COMMENT '処理ロック期限',\n  `last_attempted_at` datetime DEFAULT NULL COMMENT '最終試行日時',\n  `completed_at` datetime DEFAULT NULL COMMENT '処理完了日時',\n  `created_at` datetime NOT NULL COMMENT '作成日時',\n  `updated_at` datetime NOT NULL COMMENT '更新日時',\n  `deleted_at` datetime DEFAULT NULL COMMENT '削除日時',\n  `created_user` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '作成者',\n  `updated_user` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '更新者',\n  `deleted_user` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '削除者',\n  `deleted` bigint NOT NULL DEFAULT '0' COMMENT '論理削除フラグ(0=有効、1=無効)',\n  `lock_version` bigint NOT NULL DEFAULT '0' COMMENT '楽観ロックバージョン',\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `id` (`id`),\n  UNIQUE KEY `uq_user_webhook_notification_queue_dedupe` (`user_id`,`dedupe_key`),\n  KEY `idx_user_webhook_notification_queue_target` (`deleted`,`status`,`next_attempt_at`,`id`),\n  CONSTRAINT `fk_user_webhook_notification_queue_user_id` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='ユーザー別webhook通知キュー'"
+    },
+    {
+      "name": "user_webhook_setting",
+      "type": "BASE TABLE",
+      "comment": "ユーザー別webhook設定",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint unsigned",
+          "nullable": false,
+          "extra_def": "auto_increment"
+        },
+        {
+          "name": "user_id",
+          "type": "bigint unsigned",
+          "nullable": false,
+          "comment": "ユーザーID"
+        },
+        {
+          "name": "provider",
+          "type": "varchar(255)",
+          "nullable": false,
+          "comment": "送信先の種類(DISCORD, SLACK)"
+        },
+        {
+          "name": "webhook_url_cipher",
+          "type": "varbinary(4096)",
+          "nullable": false,
+          "comment": "暗号化webhook URL"
+        },
+        {
+          "name": "webhook_url_nonce",
+          "type": "varbinary(12)",
+          "nullable": false,
+          "comment": "webhook URL Nonce"
+        },
+        {
+          "name": "webhook_url_tag",
+          "type": "varbinary(16)",
+          "nullable": false,
+          "comment": "webhook URL認証タグ"
+        },
+        {
+          "name": "encryption_algorithm",
+          "type": "varchar(255)",
+          "nullable": false,
+          "comment": "暗号化方式"
+        },
+        {
+          "name": "encryption_key_version",
+          "type": "varchar(255)",
+          "nullable": false,
+          "comment": "暗号化キーバージョン"
+        },
+        {
+          "name": "created_at",
+          "type": "datetime",
+          "nullable": false,
+          "comment": "作成日時"
+        },
+        {
+          "name": "updated_at",
+          "type": "datetime",
+          "nullable": false,
+          "comment": "更新日時"
+        },
+        {
+          "name": "deleted_at",
+          "type": "datetime",
+          "nullable": true,
+          "comment": "削除日時"
+        },
+        {
+          "name": "created_user",
+          "type": "varchar(255)",
+          "nullable": false,
+          "comment": "作成者"
+        },
+        {
+          "name": "updated_user",
+          "type": "varchar(255)",
+          "nullable": false,
+          "comment": "更新者"
+        },
+        {
+          "name": "deleted_user",
+          "type": "varchar(255)",
+          "nullable": false,
+          "default": "",
+          "comment": "削除者"
+        },
+        {
+          "name": "deleted",
+          "type": "bigint",
+          "nullable": false,
+          "default": "0",
+          "comment": "論理削除フラグ(0=有効、1=無効)"
+        },
+        {
+          "name": "lock_version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "0",
+          "comment": "楽観ロックバージョン"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "def": "PRIMARY KEY (id) USING BTREE",
+          "table": "user_webhook_setting",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "id",
+          "def": "UNIQUE KEY id (id) USING BTREE",
+          "table": "user_webhook_setting",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "uq_user_webhook_setting_user_id",
+          "def": "UNIQUE KEY uq_user_webhook_setting_user_id (user_id) USING BTREE",
+          "table": "user_webhook_setting",
+          "columns": [
+            "user_id"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "fk_user_webhook_setting_user_id",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (user_id) REFERENCES user (id)",
+          "table": "user_webhook_setting",
+          "referenced_table": "user",
+          "columns": [
+            "user_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "id",
+          "type": "UNIQUE",
+          "def": "UNIQUE KEY id (id)",
+          "table": "user_webhook_setting",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "PRIMARY",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "user_webhook_setting",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "uq_user_webhook_setting_user_id",
+          "type": "UNIQUE",
+          "def": "UNIQUE KEY uq_user_webhook_setting_user_id (user_id)",
+          "table": "user_webhook_setting",
+          "columns": [
+            "user_id"
+          ]
+        }
+      ],
+      "def": "CREATE TABLE `user_webhook_setting` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `user_id` bigint unsigned NOT NULL COMMENT 'ユーザーID',\n  `provider` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '送信先の種類(DISCORD, SLACK)',\n  `webhook_url_cipher` varbinary(4096) NOT NULL COMMENT '暗号化webhook URL',\n  `webhook_url_nonce` varbinary(12) NOT NULL COMMENT 'webhook URL Nonce',\n  `webhook_url_tag` varbinary(16) NOT NULL COMMENT 'webhook URL認証タグ',\n  `encryption_algorithm` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '暗号化方式',\n  `encryption_key_version` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '暗号化キーバージョン',\n  `created_at` datetime NOT NULL COMMENT '作成日時',\n  `updated_at` datetime NOT NULL COMMENT '更新日時',\n  `deleted_at` datetime DEFAULT NULL COMMENT '削除日時',\n  `created_user` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '作成者',\n  `updated_user` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '更新者',\n  `deleted_user` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '削除者',\n  `deleted` bigint NOT NULL DEFAULT '0' COMMENT '論理削除フラグ(0=有効、1=無効)',\n  `lock_version` bigint NOT NULL DEFAULT '0' COMMENT '楽観ロックバージョン',\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `id` (`id`),\n  UNIQUE KEY `uq_user_webhook_setting_user_id` (`user_id`),\n  CONSTRAINT `fk_user_webhook_setting_user_id` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='ユーザー別webhook設定'"
     }
   ],
   "relations": [
@@ -4493,6 +4896,32 @@
       ],
       "parent_cardinality": "exactly_one",
       "def": "FOREIGN KEY (authorization_id) REFERENCES user_spotify_authorization (id)"
+    },
+    {
+      "table": "user_webhook_notification_queue",
+      "columns": [
+        "user_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "user",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (user_id) REFERENCES user (id)"
+    },
+    {
+      "table": "user_webhook_setting",
+      "columns": [
+        "user_id"
+      ],
+      "cardinality": "zero_or_one",
+      "parent_table": "user",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (user_id) REFERENCES user (id)"
     }
   ],
   "driver": {

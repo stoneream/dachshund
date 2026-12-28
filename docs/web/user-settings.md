@@ -6,7 +6,7 @@ title: GET /user-settings
 
 ユーザー設定画面を表示する。
 
-新着リリース通知用 playlist 設定と、スパム判定の設定を表示する。
+新着リリース通知用 playlist 設定、スパム判定の設定、webhook の設定を表示する。
 ユーザーは playlist URL / ID や playlist 名を指定しない。
 
 あわせて、実行中の server のバージョンを表示する。
@@ -69,6 +69,48 @@ API キーは、選んだモデルの情報を Claude API（`GET /v1/models/{mod
 
 `POST /user-settings/spam-check/delete` は、ログイン済みの場合に `user_spam_check_setting` の行を削除し、`/user-settings` へ redirect する。
 API キーの暗号文を残さないよう、論理削除ではなく行を削除する。
+
+## webhook の設定
+
+スパム判定で保留したリリースなどを通知する Discord または Slack の webhook を、ユーザーごとに 1 件登録する。
+通知は [user-webhook-notification-delivery](../job/user-webhook-notification-delivery.md) が送る。
+
+### 表示
+
+登録済みの場合は、送信先の種類（Discord または Slack）と、webhook を削除するボタンを表示する。
+URL を知っていれば誰でも投稿できるため、URL は表示しない。
+
+### 登録
+
+`POST /user-settings/webhook` は、ログイン済みの場合に webhook を登録し、`/user-settings` へ redirect する。
+結果は flash で表示する。
+フォーム項目 `webhookUrl` に webhook の URL を入れる。
+
+server から任意の宛先へ送信させないよう、次の URL だけを受け付ける。
+
+| 送信先 | URL |
+| --- | --- |
+| Discord | `https://discord.com/api/webhooks/` で始まる |
+| Slack | `https://hooks.slack.com/services/` で始まる |
+
+ユーザー情報、ポート、フラグメント、空白を含む URL と、2048 文字を超える URL は受け付けない。
+
+受け付けた URL にテストメッセージを送り、成功した場合だけ AES-256-GCM で暗号化して `user_webhook_setting` に保存する。
+送信ではリダイレクトに従わない。
+暗号化キーは環境変数 `DACHSHUND_WEBHOOK_URL_ENCRYPTION_KEY` で渡す。
+登録済みの場合は、新しい URL で置き換える。
+
+次の場合は保存せず、理由を flash で表示する。
+
+- URL が Discord または Slack の webhook の URL ではない
+- テストメッセージを送れなかった
+- 暗号化キーが設定されていない
+
+### 削除
+
+`POST /user-settings/webhook/delete` は、ログイン済みの場合に `user_webhook_setting` の行を削除し、`/user-settings` へ redirect する。
+URL の暗号文を残さないよう、論理削除ではなく行を削除する。
+送信待ちの通知は、送信ジョブが送らずに終える。
 
 ## バージョン表示
 

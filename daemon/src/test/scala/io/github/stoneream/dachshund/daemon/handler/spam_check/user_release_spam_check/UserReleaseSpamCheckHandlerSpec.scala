@@ -12,12 +12,13 @@ import io.github.stoneream.dachshund.infra.db.ex.UserFollowedArtistDbRowSyntax.*
 import io.github.stoneream.dachshund.infra.db.ex.UserSpamCheckSettingDbRowSyntax.*
 import io.github.stoneream.dachshund.infra.db.ex.{ArtistReleaseCreditSource, ArtistReleaseSource, ReleaseTrackCreditSource, ReleaseTrackSource, UserFollowedArtistSource, UserSource, UserSpamCheckSettingSource}
 import io.github.stoneream.dachshund.infra.db.transaction.DatabaseRole
-import io.github.stoneream.dachshund.infra.db.writer.{ArtistReleasesWriter, SpotifyUserWriter, UserFollowedArtistsWriter, UserSpamCheckSettingWriter}
+import io.github.stoneream.dachshund.infra.db.writer.{ArtistReleasesWriter, SpotifyUserWriter, UserFollowedArtistsWriter, UserSpamCheckSettingWriter, UserWebhookSettingWriter}
 import io.github.stoneream.dachshund.lib.datetime.BusinessDateTime
 import io.github.stoneream.dachshund.lib.encrypt.anthropic.AnthropicApiKeyEncryptor
+import io.github.stoneream.dachshund.lib.encrypt.webhook.WebhookUrlEncryptor
 import io.github.stoneream.dachshund.lib.executor.Executors.IoDispatcher
 import io.github.stoneream.dachshund.logging.TraceLogger.LoggingContext
-import io.github.stoneream.dachshund.model.SpamCheckVerdict
+import io.github.stoneream.dachshund.model.{SpamCheckVerdict, WebhookProvider}
 import io.github.stoneream.dachshund.service.claude.model.{SpamCheckInput, SpamCheckJudgement}
 import io.github.stoneream.dachshund.service.claude.{ClaudeApiClient, ClaudeApiClientException}
 import org.scalatest.featurespec.AnyFeatureSpec
@@ -41,6 +42,8 @@ class UserReleaseSpamCheckHandlerSpec extends AnyFeatureSpec with DaemonHandlerD
   private val artistReleasesWriter = new ArtistReleasesWriter
   private val settingWriter = new UserSpamCheckSettingWriter
   private lazy val encryptor = new AnthropicApiKeyEncryptor(testApplicationConfig)
+  private val webhookSettingWriter = new UserWebhookSettingWriter
+  private lazy val webhookUrlEncryptor = new WebhookUrlEncryptor(testApplicationConfig)
 
   Feature("新着リリースのスパム判定ジョブ") {
     Scenario("API キーを登録した後に保存した新着リリースだけを判定し、結果を保存する") {
@@ -133,6 +136,81 @@ class UserReleaseSpamCheckHandlerSpec extends AnyFeatureSpec with DaemonHandlerD
     }
   }
 
+  Feature("webhook の通知キュー") {
+    Scenario("UNKNOWN と判定したリリースを、webhook を登録したユーザーにだけまとめて積む") {
+      val client = new RecordingClaudeApiClient(input =>
+        Future.successful(if (input.release.name.startsWith("release-n")) judgement(SpamCheckVerdict.NotSpam) else judgement(SpamCheckVerdict.Unknown))
+      )
+      val withWebhook = databaseTransaction.localTx(DatabaseRole.Master) { implicit session =>
+        val userId = writeUserWithSetting("user-w")
+        writeWebhook(userId)
+        writeUserWithSetting("user-x")
+        writeRelease("release-u-1", createdAt = fixedNow.minus(2.hours), releaseDate = LocalDate.of(2026, 12, 27), label = "Label")
+        writeRelease("release-u-2", createdAt = fixedNow.minus(1.hour), releaseDate = LocalDate.of(2026, 12, 27), label = "Label")
+        writeRelease("release-n-1", createdAt = fixedNow.minus(1.hour), releaseDate = LocalDate.of(2026, 12, 27), label = "Label")
+        userId
+      }
+
+      unsafeRun(createHandler(client).handle())
+
+      val rows = queueRows()
+      assert(rows.map(row => (row.userId, row.notificationType, row.dedupeKey)) == Seq((withWebhook, "SPAM_CHECK_PENDING", None)))
+      assert(
+        rows.head.messageText ==
+          """スパム判定で、スパムかどうかを判断できなかったリリースが 2 件あります。playlist には追加していません。
+            |保留中画面: https://dachshund.example.com/spam-check/pending
+            |
+            |Followed Artist / release-u-1
+            |理由: 名義が過去と異なる
+            |https://open.spotify.com/album/release-u-1
+            |
+            |Followed Artist / release-u-2
+            |理由: 名義が過去と異なる
+            |https://open.spotify.com/album/release-u-2""".stripMargin
+      )
+    }
+
+    Scenario("API キーの認証エラーは、キーを登録し直すまで 1 回だけ積む") {
+      val client = new RecordingClaudeApiClient(_ => Future.failed(ClaudeApiClientException.InvalidApiKey))
+      databaseTransaction.localTx(DatabaseRole.Master) { implicit session =>
+        writeWebhook(writeUserWithSetting("user-k"))
+        writeRelease("release-k-1", createdAt = fixedNow.minus(2.hours), releaseDate = LocalDate.of(2026, 12, 27), label = "Label")
+      }
+
+      unsafeRun(createHandler(client).handle())
+      databaseTransaction.localTx(DatabaseRole.Master) { implicit session =>
+        writeRelease("release-k-2", createdAt = fixedNow.minus(1.hour), releaseDate = LocalDate.of(2026, 12, 27), label = "Label")
+      }
+      unsafeRun(createHandler(client).handle())
+
+      assert(client.calls.size == 2)
+      val rows = queueRows()
+      assert(rows.map(_.notificationType) == Seq("SPAM_CHECK_INVALID_API_KEY"))
+      assert(rows.head.dedupeKey.exists(_.startsWith("spam-check-invalid-api-key:")))
+      assert(rows.head.messageText.contains("設定画面: https://dachshund.example.com/user-settings"))
+    }
+
+    Scenario("再試行の上限に達して判定せずに終えたリリースは、件数と原因を積む") {
+      val client = new RecordingClaudeApiClient(_ => Future.failed(ClaudeApiClientException.Unavailable(new RuntimeException("down"))))
+      databaseTransaction.localTx(DatabaseRole.Master) { implicit session =>
+        writeWebhook(writeUserWithSetting("user-g"))
+        writeRelease("release-g", createdAt = fixedNow.minus(1.hour), releaseDate = LocalDate.of(2026, 12, 27), label = "Label")
+      }
+
+      unsafeRun(createHandler(client).handle())
+      assert(queueRows().isEmpty)
+
+      setScheduledAttempt(attemptCount = 2, nextAttemptAt = fixedNow)
+      unsafeRun(createHandler(client).handle())
+
+      assert(
+        queueRows().map(row => (row.notificationType, row.messageText)) == Seq(
+          ("SPAM_CHECK_GAVE_UP", "スパム判定に失敗し続けたため、1 件のリリースを判定せずに新着リリースとして通知しました。\n原因: 接続の失敗 1 件")
+        )
+      )
+    }
+  }
+
   private final case class Call(apiKey: String, modelCode: String, input: SpamCheckInput)
 
   private final class RecordingClaudeApiClient(respond: SpamCheckInput => Future[SpamCheckJudgement])
@@ -192,6 +270,17 @@ class UserReleaseSpamCheckHandlerSpec extends AnyFeatureSpec with DaemonHandlerD
       ).toUserSpamCheckSettingDbRow
     )
     userId
+  }
+
+  private def writeWebhook(userId: Long)(using DBSession): Unit = {
+    val url = s"https://discord.com/api/webhooks/$userId/token"
+    webhookSettingWriter.upsert(
+      userId,
+      WebhookProvider.Discord,
+      webhookUrlEncryptor.encrypt(url, WebhookUrlEncryptor.aad(userId, webhookUrlEncryptor.keyVersion)),
+      settingCreatedAt
+    )
+    ()
   }
 
   private def writeRelease(name: String, createdAt: BusinessDateTime, releaseDate: LocalDate, label: String)(using DBSession): Long =
@@ -390,6 +479,16 @@ class UserReleaseSpamCheckHandlerSpec extends AnyFeatureSpec with DaemonHandlerD
             lastErrorType = rs.string("last_error_type")
           )
         }
+        .list
+        .apply()
+    }
+
+  private final case class QueueRow(userId: Long, notificationType: String, messageText: String, dedupeKey: Option[String])
+
+  private def queueRows(): Seq[QueueRow] =
+    databaseTransaction.readOnly(DatabaseRole.Master) { implicit session =>
+      sql"select user_id, notification_type, message_text, dedupe_key from user_webhook_notification_queue order by id asc"
+        .map(rs => QueueRow(rs.long("user_id"), rs.string("notification_type"), rs.string("message_text"), rs.stringOpt("dedupe_key")))
         .list
         .apply()
     }

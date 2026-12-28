@@ -1,6 +1,6 @@
 package io.github.stoneream.dachshund.route
 
-import io.github.stoneream.dachshund.controller.{HomeController, JobStatusController, SpamCheckExcludedRestoreController, SpamCheckExcludedShowController, SpamCheckPendingApproveController, SpamCheckPendingExcludeController, SpamCheckPendingShowController, SpamCheckSettingApplyController, SpamCheckSettingDeleteController, SpotifyAuthController, SpotifySearchTrackController, SpotifyTrackDetailController, UserSettingsController}
+import io.github.stoneream.dachshund.controller.{HomeController, JobStatusController, SpamCheckExcludedRestoreController, SpamCheckExcludedShowController, SpamCheckPendingApproveController, SpamCheckPendingExcludeController, SpamCheckPendingShowController, SpamCheckSettingApplyController, SpamCheckSettingDeleteController, SpotifyAuthController, SpotifySearchTrackController, SpotifyTrackDetailController, UserSettingsController, WebhookSettingApplyController, WebhookSettingDeleteController}
 import play.api.routing.Router.Routes
 import play.api.routing.SimpleRouter
 import play.api.routing.sird.*
@@ -13,6 +13,8 @@ class Root @Inject() (
     userSettingsController: UserSettingsController,
     spamCheckSettingApplyController: SpamCheckSettingApplyController,
     spamCheckSettingDeleteController: SpamCheckSettingDeleteController,
+    webhookSettingApplyController: WebhookSettingApplyController,
+    webhookSettingDeleteController: WebhookSettingDeleteController,
     spamCheckPendingShowController: SpamCheckPendingShowController,
     spamCheckPendingApproveController: SpamCheckPendingApproveController,
     spamCheckPendingExcludeController: SpamCheckPendingExcludeController,
@@ -37,6 +39,10 @@ class Root @Inject() (
       spamCheckSettingApplyController.spamCheckSettingApply()
     case POST(p"/user-settings/spam-check/delete") =>
       spamCheckSettingDeleteController.spamCheckSettingDelete()
+    case POST(p"/user-settings/webhook") =>
+      webhookSettingApplyController.webhookSettingApply()
+    case POST(p"/user-settings/webhook/delete") =>
+      webhookSettingDeleteController.webhookSettingDelete()
     case GET(p"/spam-check/pending") =>
       spamCheckPendingShowController.spamCheckPendingShow()
     case POST(p"/spam-check/pending/$spamCheckId/approve") =>

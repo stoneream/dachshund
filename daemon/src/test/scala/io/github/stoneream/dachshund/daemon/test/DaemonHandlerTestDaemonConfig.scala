@@ -1,6 +1,6 @@
 package io.github.stoneream.dachshund.daemon.test
 
-import io.github.stoneream.dachshund.daemon.config.{ArtistReleaseSyncQueueJobConfig, ArtistReleasesSyncJobConfig, DaemonConfig, DaemonExecutorConfig, DaemonExecutorsConfig, DaemonJobsConfig, FollowedArtistsSyncJobConfig, FollowedArtistsSyncQueueJobConfig, JobName, JobRetryPolicy, JobSchedule, JobSetting, SpotifyAccessTokenRefreshJobConfig, UserNewReleaseEventsSyncJobConfig, UserNewReleaseNotificationDeliveryQueueJobConfig, UserReleaseSpamCheckJobConfig}
+import io.github.stoneream.dachshund.daemon.config.{ArtistReleaseSyncQueueJobConfig, ArtistReleasesSyncJobConfig, DaemonConfig, DaemonExecutorConfig, DaemonExecutorsConfig, DaemonJobsConfig, FollowedArtistsSyncJobConfig, FollowedArtistsSyncQueueJobConfig, JobName, JobRetryPolicy, JobSchedule, JobSetting, SpotifyAccessTokenRefreshJobConfig, UserNewReleaseEventsSyncJobConfig, UserNewReleaseNotificationDeliveryQueueJobConfig, UserReleaseSpamCheckJobConfig, UserWebhookNotificationDeliveryJobConfig}
 
 import scala.concurrent.duration.*
 
@@ -53,6 +53,11 @@ private[test] object DaemonHandlerTestDaemonConfig {
         ),
         userReleaseSpamCheck = UserReleaseSpamCheckJobConfig(
           setting = jobSetting("user-release-spam-check"),
+          batchSize = 10,
+          processingLease = 1.minute
+        ),
+        userWebhookNotificationDelivery = UserWebhookNotificationDeliveryJobConfig(
+          setting = jobSetting("user-webhook-notification-delivery"),
           batchSize = 10,
           processingLease = 1.minute
         )

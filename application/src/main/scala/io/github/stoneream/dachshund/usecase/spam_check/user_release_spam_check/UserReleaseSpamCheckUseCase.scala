@@ -11,7 +11,7 @@ import io.github.stoneream.dachshund.model.QueueJobStatus
 import io.github.stoneream.dachshund.service.claude.{ClaudeApiClient, ClaudeApiClientException}
 import io.github.stoneream.dachshund.usecase.UseCase
 import io.github.stoneream.dachshund.usecase.spam_check.user_release_spam_check.step.LoadSpamCheckContextStep.{Credential, CredentialResult}
-import io.github.stoneream.dachshund.usecase.spam_check.user_release_spam_check.step.{LoadSpamCheckContextStep, SpamCheckQueueStep}
+import io.github.stoneream.dachshund.usecase.spam_check.user_release_spam_check.step.{LoadSpamCheckContextStep, SpamCheckNotificationStep, SpamCheckQueueStep}
 import io.github.stoneream.dachshund.usecase.spam_check.user_release_spam_check.{UserReleaseSpamCheckUseCaseException as UseCaseException, UserReleaseSpamCheckUseCaseInput as UseCaseInput, UserReleaseSpamCheckUseCaseOutput as UseCaseOutput}
 
 import java.util.UUID
@@ -22,12 +22,14 @@ import scala.util.control.NonFatal
 /**
  * スパム判定を有効にしたユーザーの新着リリースを、Claude API で判定して結果を保存する
  *
- * 判定結果は保存するだけで、新着リリースイベントの作成と playlist への追加には影響させない。
+ * 新着リリースイベントの作成は、保存した判定結果を見て user-new-release-events-sync が行う。
+ * ユーザーに知らせる結果は、webhook の通知キューに積む。
  */
 @Singleton
 class UserReleaseSpamCheckUseCase @Inject() (
     queueStep: SpamCheckQueueStep,
     loadContextStep: LoadSpamCheckContextStep,
+    notificationStep: SpamCheckNotificationStep,
     claudeApiClient: ClaudeApiClient,
     defaultExecutor: DefaultExecutor
 ) extends UseCase[
@@ -72,6 +74,30 @@ class UserReleaseSpamCheckUseCase @Inject() (
   }
 
   private def processUser(
+      userId: Long,
+      targets: Seq[ClaimedTarget],
+      now: BusinessDateTime
+  )(using LoggingContext): Future[Seq[Outcome]] =
+    judgeUser(userId, targets, now).flatMap { outcomes =>
+      enqueueNotifications(userId, targets, now).map(_ => outcomes)
+    }
+
+  // 通知を積めなくても、保存した判定結果には影響させない
+  private def enqueueNotifications(
+      userId: Long,
+      targets: Seq[ClaimedTarget],
+      now: BusinessDateTime
+  )(using LoggingContext): Future[Unit] =
+    notificationStep
+      .enqueue(userId, targets.map(_.id), now)
+      .map { count =>
+        if (count > 0) info("スパム判定の結果を webhook の通知キューに積みました", kv("userId", userId), kv("webhook.enqueuedCount", count))
+      }
+      .recover { case NonFatal(exception) =>
+        warn("スパム判定の結果を webhook の通知キューに積めませんでした", kv("userId", userId), kv("failureClass", exception.getClass.getName))
+      }
+
+  private def judgeUser(
       userId: Long,
       targets: Seq[ClaimedTarget],
       now: BusinessDateTime

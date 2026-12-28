@@ -9,6 +9,7 @@ import io.github.stoneream.dachshund.daemon.handler.spotify.followed_artists_syn
 import io.github.stoneream.dachshund.daemon.handler.spotify.followed_artists_sync_queue.FollowedArtistsSyncQueueJob
 import io.github.stoneream.dachshund.daemon.handler.spotify.user_new_release_events_sync.UserNewReleaseEventsSyncJob
 import io.github.stoneream.dachshund.daemon.handler.spotify.user_new_release_notification_delivery_queue.UserNewReleaseNotificationDeliveryQueueJob
+import io.github.stoneream.dachshund.daemon.handler.webhook.user_webhook_notification_delivery.UserWebhookNotificationDeliveryJob
 import io.github.stoneream.dachshund.daemon.job.model.Job
 import io.github.stoneream.dachshund.logging.Logger
 import zio.{Task, ZIO}
@@ -22,7 +23,8 @@ class JobLoaderImpl @Inject() (
     artistReleasesSyncJob: ArtistReleasesSyncJob,
     userNewReleaseEventsSyncJob: UserNewReleaseEventsSyncJob,
     userNewReleaseNotificationDeliveryQueueJob: UserNewReleaseNotificationDeliveryQueueJob,
-    userReleaseSpamCheckJob: UserReleaseSpamCheckJob
+    userReleaseSpamCheckJob: UserReleaseSpamCheckJob,
+    userWebhookNotificationDeliveryJob: UserWebhookNotificationDeliveryJob
 ) extends JobLoader
     with Logger {
   override def load(): Task[List[Job]] =
@@ -35,7 +37,8 @@ class JobLoaderImpl @Inject() (
         artistReleasesSyncJob,
         userNewReleaseEventsSyncJob,
         userNewReleaseNotificationDeliveryQueueJob,
-        userReleaseSpamCheckJob
+        userReleaseSpamCheckJob,
+        userWebhookNotificationDeliveryJob
       )
       val enabledJobs = jobs.filter(_.setting.enabled)
       val disabledJobNames = jobs.filterNot(_.setting.enabled).map(_.setting.name.value)

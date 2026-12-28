@@ -10,5 +10,6 @@ final case class DaemonJobsConfig(
     artistReleasesSync: ArtistReleasesSyncJobConfig,
     userNewReleaseEventsSync: UserNewReleaseEventsSyncJobConfig,
     userNewReleaseNotificationDeliveryQueue: UserNewReleaseNotificationDeliveryQueueJobConfig,
-    userReleaseSpamCheck: UserReleaseSpamCheckJobConfig
+    userReleaseSpamCheck: UserReleaseSpamCheckJobConfig,
+    userWebhookNotificationDelivery: UserWebhookNotificationDeliveryJobConfig
 ) derives ConfigReader

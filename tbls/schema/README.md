@@ -24,6 +24,8 @@
 | [user_spotify_auth](user_spotify_auth.md) | 11 | Spotify認証識別子 | BASE TABLE |
 | [user_spotify_authorization](user_spotify_authorization.md) | 24 | ユーザーSpotify認可情報 | BASE TABLE |
 | [user_spotify_authorization_refresh_queue](user_spotify_authorization_refresh_queue.md) | 19 | ユーザーSpotify認可更新キュー | BASE TABLE |
+| [user_webhook_notification_queue](user_webhook_notification_queue.md) | 22 | ユーザー別webhook通知キュー | BASE TABLE |
+| [user_webhook_setting](user_webhook_setting.md) | 16 | ユーザー別webhook設定 | BASE TABLE |
 
 ## Relations
 
@@ -48,6 +50,8 @@ erDiagram
 "user_spotify_auth" |o--|| "user" : ""
 "user_spotify_authorization" |o--|| "user" : ""
 "user_spotify_authorization_refresh_queue" |o--|| "user_spotify_authorization" : ""
+"user_webhook_notification_queue" }o--|| "user" : ""
+"user_webhook_setting" |o--|| "user" : ""
 
 "artist_release" {
   bigint_unsigned id PK ""
@@ -471,6 +475,48 @@ erDiagram
   datetime locked_until "処理ロック期限"
   datetime last_attempted_at "最終試行日時"
   datetime completed_at "処理完了日時"
+  datetime created_at "作成日時"
+  datetime updated_at "更新日時"
+  datetime deleted_at "削除日時"
+  varchar_255_ created_user "作成者"
+  varchar_255_ updated_user "更新者"
+  varchar_255_ deleted_user "削除者"
+  bigint deleted "論理削除フラグ(0=有効、1=無効)"
+  bigint lock_version "楽観ロックバージョン"
+}
+"user_webhook_notification_queue" {
+  bigint_unsigned id PK ""
+  bigint_unsigned user_id FK "ユーザーID"
+  varchar_255_ notification_type "通知種別(SPAM_CHECK_PENDING, SPAM_CHECK_GAVE_UP, SPAM_CHECK_INVALID_API_KEY, SPAM_CHECK_MODEL_NOT_AVAILABLE)"
+  text message_text "通知本文"
+  varchar_255_ dedupe_key "重複送信を防ぐキー。同じユーザーで同じ値の通知は1件だけ作成する。不要な場合はNULL"
+  varchar_255_ status "キュー状態(SCHEDULED, PROCESSING, SUCCEEDED, FAILED, SKIPPED)"
+  datetime next_attempt_at "次回試行日時"
+  int attempt_count "試行回数"
+  datetime last_failed_at "最終失敗日時"
+  varchar_255_ last_error_type "最終エラー種別"
+  varchar_255_ lock_token "処理ロックトークン"
+  datetime locked_until "処理ロック期限"
+  datetime last_attempted_at "最終試行日時"
+  datetime completed_at "処理完了日時"
+  datetime created_at "作成日時"
+  datetime updated_at "更新日時"
+  datetime deleted_at "削除日時"
+  varchar_255_ created_user "作成者"
+  varchar_255_ updated_user "更新者"
+  varchar_255_ deleted_user "削除者"
+  bigint deleted "論理削除フラグ(0=有効、1=無効)"
+  bigint lock_version "楽観ロックバージョン"
+}
+"user_webhook_setting" {
+  bigint_unsigned id PK ""
+  bigint_unsigned user_id FK "ユーザーID"
+  varchar_255_ provider "送信先の種類(DISCORD, SLACK)"
+  varbinary_4096_ webhook_url_cipher "暗号化webhook URL"
+  varbinary_12_ webhook_url_nonce "webhook URL Nonce"
+  varbinary_16_ webhook_url_tag "webhook URL認証タグ"
+  varchar_255_ encryption_algorithm "暗号化方式"
+  varchar_255_ encryption_key_version "暗号化キーバージョン"
   datetime created_at "作成日時"
   datetime updated_at "更新日時"
   datetime deleted_at "削除日時"

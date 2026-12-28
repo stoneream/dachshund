@@ -9,6 +9,7 @@ title: user-release-spam-check
 `UNKNOWN` と判定したリリースは、`user-new-release-events-sync` が新着リリースイベントを作成せずに保留する。
 保留したリリースは[保留中画面](../web/spam-check-pending.md)に表示し、ユーザーが playlist に追加するか除外するかを選ぶ。
 `SPAM` と判定したリリースも新着リリースイベントを作成せずに除外し、[除外履歴画面](../web/spam-check-excluded.md)に表示する。ユーザーは除外を取り消せる。
+ユーザーが webhook を登録している場合は、保留したリリースや判定を続けられない問題を通知キューに積み、[user-webhook-notification-delivery](user-webhook-notification-delivery.md) が送る。
 設計は [新着リリースのスパム判定](../discussion/新着リリースのスパム判定.md) を参照する。
 
 ## 判定の対象
@@ -29,6 +30,7 @@ API キーを登録する前に保存したリリースは判定しない。
 2. 新しい判定対象を `user_release_spam_check` に積む。
 3. 判定待ちの対象を `batch-size` 件まで取り出す。
 4. ユーザーごとに API キーを復号し、対象を 1 件ずつ判定する。
+5. ユーザーごとに、通知する結果を webhook の通知キューに積む。通知キューに積めなくても、判定結果には影響させない。
 
 判定には、ユーザーが選んだ Claude のモデルを使う。
 モデルには、リリース名、種別、リリース日、レーベル、著作権表記、リリースと各曲のアーティスト名義、同じアーティストの過去のリリース 10 件を渡す。
