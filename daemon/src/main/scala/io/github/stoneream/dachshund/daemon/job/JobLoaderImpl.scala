@@ -1,6 +1,7 @@
 package io.github.stoneream.dachshund.daemon.job
 
 import com.google.inject.{Inject, Singleton}
+import io.github.stoneream.dachshund.daemon.handler.spam_check.user_release_spam_check.UserReleaseSpamCheckJob
 import io.github.stoneream.dachshund.daemon.handler.spotify.SpotifyAccessTokenRefreshJob
 import io.github.stoneream.dachshund.daemon.handler.spotify.artist_release_sync_queue.ArtistReleaseSyncQueueJob
 import io.github.stoneream.dachshund.daemon.handler.spotify.artist_releases_sync.ArtistReleasesSyncJob
@@ -20,7 +21,8 @@ class JobLoaderImpl @Inject() (
     artistReleaseSyncQueueJob: ArtistReleaseSyncQueueJob,
     artistReleasesSyncJob: ArtistReleasesSyncJob,
     userNewReleaseEventsSyncJob: UserNewReleaseEventsSyncJob,
-    userNewReleaseNotificationDeliveryQueueJob: UserNewReleaseNotificationDeliveryQueueJob
+    userNewReleaseNotificationDeliveryQueueJob: UserNewReleaseNotificationDeliveryQueueJob,
+    userReleaseSpamCheckJob: UserReleaseSpamCheckJob
 ) extends JobLoader
     with Logger {
   override def load(): Task[List[Job]] =
@@ -32,7 +34,8 @@ class JobLoaderImpl @Inject() (
         artistReleaseSyncQueueJob,
         artistReleasesSyncJob,
         userNewReleaseEventsSyncJob,
-        userNewReleaseNotificationDeliveryQueueJob
+        userNewReleaseNotificationDeliveryQueueJob,
+        userReleaseSpamCheckJob
       )
       val enabledJobs = jobs.filter(_.setting.enabled)
       val disabledJobNames = jobs.filterNot(_.setting.enabled).map(_.setting.name.value)

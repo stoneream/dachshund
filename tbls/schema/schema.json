@@ -3002,6 +3002,298 @@
       "def": "CREATE TABLE `user_playlist_setting` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `user_id` bigint unsigned NOT NULL COMMENT 'ユーザーID',\n  `playlist_usage_type` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'NEW_RELEASE_NOTIFICATION' COMMENT 'プレイリスト用途種別(NEW_RELEASE_NOTIFICATION)',\n  `spotify_playlist_code` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'SpotifyプレイリストID',\n  `spotify_playlist_uri` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'SpotifyプレイリストURI',\n  `playlist_name` varchar(512) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'プレイリスト名',\n  `enabled` bigint NOT NULL DEFAULT '1' COMMENT '有効フラグ(0=無効、1=有効)',\n  `created_at` datetime NOT NULL COMMENT '作成日時',\n  `updated_at` datetime NOT NULL COMMENT '更新日時',\n  `deleted_at` datetime DEFAULT NULL COMMENT '削除日時',\n  `created_user` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '作成者',\n  `updated_user` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '更新者',\n  `deleted_user` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '削除者',\n  `deleted` bigint NOT NULL DEFAULT '0' COMMENT '論理削除フラグ(0=有効、1=無効)',\n  `lock_version` bigint NOT NULL DEFAULT '0' COMMENT '楽観ロックバージョン',\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `id` (`id`),\n  UNIQUE KEY `uq_user_playlist_setting_user_usage` (`user_id`,`playlist_usage_type`),\n  KEY `idx_user_playlist_setting_user_enabled` (`user_id`,`deleted`,`enabled`),\n  CONSTRAINT `fk_user_playlist_setting_user_id` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='ユーザープレイリスト設定'"
     },
     {
+      "name": "user_release_spam_check",
+      "type": "BASE TABLE",
+      "comment": "ユーザー別新着リリースのスパム判定",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint unsigned",
+          "nullable": false,
+          "extra_def": "auto_increment"
+        },
+        {
+          "name": "user_id",
+          "type": "bigint unsigned",
+          "nullable": false,
+          "comment": "ユーザーID"
+        },
+        {
+          "name": "artist_release_id",
+          "type": "bigint unsigned",
+          "nullable": false,
+          "comment": "アーティストリリースID"
+        },
+        {
+          "name": "status",
+          "type": "varchar(255)",
+          "nullable": false,
+          "default": "SCHEDULED",
+          "comment": "キュー状態(SCHEDULED, PROCESSING, SUCCEEDED, FAILED, BLOCKED, SKIPPED)"
+        },
+        {
+          "name": "verdict",
+          "type": "varchar(255)",
+          "nullable": true,
+          "comment": "判定(SPAM, NOT_SPAM, UNKNOWN)。判定していない場合はNULL"
+        },
+        {
+          "name": "short_reason",
+          "type": "varchar(255)",
+          "nullable": false,
+          "default": "",
+          "comment": "一覧用の短い理由"
+        },
+        {
+          "name": "detail_reason",
+          "type": "text",
+          "nullable": true,
+          "comment": "詳細な理由"
+        },
+        {
+          "name": "model_code",
+          "type": "varchar(255)",
+          "nullable": false,
+          "default": "",
+          "comment": "判定に使ったClaudeモデルID"
+        },
+        {
+          "name": "input_tokens",
+          "type": "int",
+          "nullable": true,
+          "comment": "判定の入力トークン数"
+        },
+        {
+          "name": "output_tokens",
+          "type": "int",
+          "nullable": true,
+          "comment": "判定の出力トークン数"
+        },
+        {
+          "name": "judged_at",
+          "type": "datetime",
+          "nullable": true,
+          "comment": "判定日時"
+        },
+        {
+          "name": "next_attempt_at",
+          "type": "datetime",
+          "nullable": true,
+          "comment": "次回試行日時"
+        },
+        {
+          "name": "attempt_count",
+          "type": "int",
+          "nullable": false,
+          "default": "0",
+          "comment": "試行回数"
+        },
+        {
+          "name": "last_failed_at",
+          "type": "datetime",
+          "nullable": true,
+          "comment": "最終失敗日時"
+        },
+        {
+          "name": "last_error_type",
+          "type": "varchar(255)",
+          "nullable": false,
+          "default": "",
+          "comment": "最終エラー種別"
+        },
+        {
+          "name": "lock_token",
+          "type": "varchar(255)",
+          "nullable": false,
+          "default": "",
+          "comment": "処理ロックトークン"
+        },
+        {
+          "name": "locked_until",
+          "type": "datetime",
+          "nullable": true,
+          "comment": "処理ロック期限"
+        },
+        {
+          "name": "last_attempted_at",
+          "type": "datetime",
+          "nullable": true,
+          "comment": "最終試行日時"
+        },
+        {
+          "name": "completed_at",
+          "type": "datetime",
+          "nullable": true,
+          "comment": "処理完了日時"
+        },
+        {
+          "name": "created_at",
+          "type": "datetime",
+          "nullable": false,
+          "comment": "作成日時"
+        },
+        {
+          "name": "updated_at",
+          "type": "datetime",
+          "nullable": false,
+          "comment": "更新日時"
+        },
+        {
+          "name": "deleted_at",
+          "type": "datetime",
+          "nullable": true,
+          "comment": "削除日時"
+        },
+        {
+          "name": "created_user",
+          "type": "varchar(255)",
+          "nullable": false,
+          "comment": "作成者"
+        },
+        {
+          "name": "updated_user",
+          "type": "varchar(255)",
+          "nullable": false,
+          "comment": "更新者"
+        },
+        {
+          "name": "deleted_user",
+          "type": "varchar(255)",
+          "nullable": false,
+          "default": "",
+          "comment": "削除者"
+        },
+        {
+          "name": "deleted",
+          "type": "bigint",
+          "nullable": false,
+          "default": "0",
+          "comment": "論理削除フラグ(0=有効、1=無効)"
+        },
+        {
+          "name": "lock_version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "0",
+          "comment": "楽観ロックバージョン"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "fk_user_release_spam_check_artist_release_id",
+          "def": "KEY fk_user_release_spam_check_artist_release_id (artist_release_id) USING BTREE",
+          "table": "user_release_spam_check",
+          "columns": [
+            "artist_release_id"
+          ]
+        },
+        {
+          "name": "idx_user_release_spam_check_target",
+          "def": "KEY idx_user_release_spam_check_target (deleted, status, next_attempt_at, locked_until, id) USING BTREE",
+          "table": "user_release_spam_check",
+          "columns": [
+            "deleted",
+            "status",
+            "next_attempt_at",
+            "locked_until",
+            "id"
+          ]
+        },
+        {
+          "name": "idx_user_release_spam_check_user_judged",
+          "def": "KEY idx_user_release_spam_check_user_judged (user_id, status, judged_at) USING BTREE",
+          "table": "user_release_spam_check",
+          "columns": [
+            "user_id",
+            "status",
+            "judged_at"
+          ]
+        },
+        {
+          "name": "PRIMARY",
+          "def": "PRIMARY KEY (id) USING BTREE",
+          "table": "user_release_spam_check",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "id",
+          "def": "UNIQUE KEY id (id) USING BTREE",
+          "table": "user_release_spam_check",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "uq_user_release_spam_check_user_release",
+          "def": "UNIQUE KEY uq_user_release_spam_check_user_release (user_id, artist_release_id) USING BTREE",
+          "table": "user_release_spam_check",
+          "columns": [
+            "user_id",
+            "artist_release_id"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "fk_user_release_spam_check_artist_release_id",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (artist_release_id) REFERENCES artist_release (id)",
+          "table": "user_release_spam_check",
+          "referenced_table": "artist_release",
+          "columns": [
+            "artist_release_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "fk_user_release_spam_check_user_id",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (user_id) REFERENCES user (id)",
+          "table": "user_release_spam_check",
+          "referenced_table": "user",
+          "columns": [
+            "user_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "id",
+          "type": "UNIQUE",
+          "def": "UNIQUE KEY id (id)",
+          "table": "user_release_spam_check",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "PRIMARY",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "user_release_spam_check",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "uq_user_release_spam_check_user_release",
+          "type": "UNIQUE",
+          "def": "UNIQUE KEY uq_user_release_spam_check_user_release (user_id, artist_release_id)",
+          "table": "user_release_spam_check",
+          "columns": [
+            "user_id",
+            "artist_release_id"
+          ]
+        }
+      ],
+      "def": "CREATE TABLE `user_release_spam_check` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `user_id` bigint unsigned NOT NULL COMMENT 'ユーザーID',\n  `artist_release_id` bigint unsigned NOT NULL COMMENT 'アーティストリリースID',\n  `status` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'SCHEDULED' COMMENT 'キュー状態(SCHEDULED, PROCESSING, SUCCEEDED, FAILED, BLOCKED, SKIPPED)',\n  `verdict` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '判定(SPAM, NOT_SPAM, UNKNOWN)。判定していない場合はNULL',\n  `short_reason` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '一覧用の短い理由',\n  `detail_reason` text COLLATE utf8mb4_unicode_ci COMMENT '詳細な理由',\n  `model_code` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '判定に使ったClaudeモデルID',\n  `input_tokens` int DEFAULT NULL COMMENT '判定の入力トークン数',\n  `output_tokens` int DEFAULT NULL COMMENT '判定の出力トークン数',\n  `judged_at` datetime DEFAULT NULL COMMENT '判定日時',\n  `next_attempt_at` datetime DEFAULT NULL COMMENT '次回試行日時',\n  `attempt_count` int NOT NULL DEFAULT '0' COMMENT '試行回数',\n  `last_failed_at` datetime DEFAULT NULL COMMENT '最終失敗日時',\n  `last_error_type` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '最終エラー種別',\n  `lock_token` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '処理ロックトークン',\n  `locked_until` datetime DEFAULT NULL COMMENT '処理ロック期限',\n  `last_attempted_at` datetime DEFAULT NULL COMMENT '最終試行日時',\n  `completed_at` datetime DEFAULT NULL COMMENT '処理完了日時',\n  `created_at` datetime NOT NULL COMMENT '作成日時',\n  `updated_at` datetime NOT NULL COMMENT '更新日時',\n  `deleted_at` datetime DEFAULT NULL COMMENT '削除日時',\n  `created_user` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '作成者',\n  `updated_user` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '更新者',\n  `deleted_user` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '削除者',\n  `deleted` bigint NOT NULL DEFAULT '0' COMMENT '論理削除フラグ(0=有効、1=無効)',\n  `lock_version` bigint NOT NULL DEFAULT '0' COMMENT '楽観ロックバージョン',\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `id` (`id`),\n  UNIQUE KEY `uq_user_release_spam_check_user_release` (`user_id`,`artist_release_id`),\n  KEY `fk_user_release_spam_check_artist_release_id` (`artist_release_id`),\n  KEY `idx_user_release_spam_check_target` (`deleted`,`status`,`next_attempt_at`,`locked_until`,`id`),\n  KEY `idx_user_release_spam_check_user_judged` (`user_id`,`status`,`judged_at`),\n  CONSTRAINT `fk_user_release_spam_check_artist_release_id` FOREIGN KEY (`artist_release_id`) REFERENCES `artist_release` (`id`),\n  CONSTRAINT `fk_user_release_spam_check_user_id` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='ユーザー別新着リリースのスパム判定'"
+    },
+    {
       "name": "user_session_token",
       "type": "BASE TABLE",
       "comment": "ユーザーセッション",
@@ -4098,6 +4390,32 @@
     },
     {
       "table": "user_playlist_setting",
+      "columns": [
+        "user_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "user",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (user_id) REFERENCES user (id)"
+    },
+    {
+      "table": "user_release_spam_check",
+      "columns": [
+        "artist_release_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "artist_release",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (artist_release_id) REFERENCES artist_release (id)"
+    },
+    {
+      "table": "user_release_spam_check",
       "columns": [
         "user_id"
       ],

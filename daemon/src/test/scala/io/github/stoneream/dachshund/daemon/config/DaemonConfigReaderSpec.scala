@@ -20,6 +20,7 @@ class DaemonConfigReaderSpec extends AnyFeatureSpec {
       val artistReleasesSyncJobConfig = result.jobs.artistReleasesSync
       val userNewReleaseEventsSyncJobConfig = result.jobs.userNewReleaseEventsSync
       val userNewReleaseNotificationDeliveryQueueJobConfig = result.jobs.userNewReleaseNotificationDeliveryQueue
+      val userReleaseSpamCheckJobConfig = result.jobs.userReleaseSpamCheck
       val commonJobConfig: JobConfig = jobConfig
       val followedCommonJobConfig: JobConfig = followedArtistsSyncQueueJobConfig
       val syncCommonJobConfig: JobConfig = followedArtistsSyncJobConfig
@@ -74,6 +75,12 @@ class DaemonConfigReaderSpec extends AnyFeatureSpec {
       assert(userNewReleaseNotificationDeliveryQueueCommonJobConfig.setting.retryPolicy == JobRetryPolicy(3, 1.second, 30.seconds, Some(0.2)))
       assert(userNewReleaseNotificationDeliveryQueueJobConfig.batchSize == 25)
       assert(userNewReleaseNotificationDeliveryQueueJobConfig.processingLease == 1.hour)
+      assert(userReleaseSpamCheckJobConfig.setting.name == JobName("user-release-spam-check"))
+      assert(userReleaseSpamCheckJobConfig.setting.enabled)
+      assert(userReleaseSpamCheckJobConfig.setting.schedule == JobSchedule.Every(1.minute))
+      assert(userReleaseSpamCheckJobConfig.setting.timeout == 10.minutes)
+      assert(userReleaseSpamCheckJobConfig.batchSize == 20)
+      assert(userReleaseSpamCheckJobConfig.processingLease == 15.minutes)
     }
 
     Scenario("Spotify access token refresh job の enabled が false の場合は false として読み込む") {
@@ -351,6 +358,14 @@ class DaemonConfigReaderSpec extends AnyFeatureSpec {
          |${resolvedRetryConfig.linesIterator.map(line => s"    $line").mkString("\n")}
          |    batch-size = $userNewReleaseNotificationDeliveryQueueBatchSize
          |    processing-lease = $userNewReleaseNotificationDeliveryQueueProcessingLease
+         |  }
+         |  user-release-spam-check {
+         |    enabled = true
+         |    interval = 1m
+         |    timeout = 10m
+         |${resolvedRetryConfig.linesIterator.map(line => s"    $line").mkString("\n")}
+         |    batch-size = 20
+         |    processing-lease = 15m
          |  }
          |}
          |}

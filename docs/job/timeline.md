@@ -32,6 +32,7 @@ flowchart TD
     AS["artist-releases-sync<br/>Spotify からリリースを取得<br/>↻ 1m"]
     EV["user-new-release-events-sync<br/>ユーザーごとの新着リリースを作成<br/>↻ 1m"]
     ND["user-new-release-notification-delivery-queue<br/>新着リリースをユーザーの playlist に追加<br/>↻ 1m"]
+    SC["user-release-spam-check<br/>新着リリースのスパム判定を記録<br/>↻ 1m"]
 
     day -.->|当日分のキューを作成| FQ
     day -.->|当日分のキューを作成| AQ
@@ -40,6 +41,7 @@ flowchart TD
     AQ -->|キュー| AS
     AS -->|リリース| EV
     EV -->|通知キュー| ND
+    AS -->|リリース| SC
 ```
 
 `followed-artists-sync-queue` と `artist-release-sync-queue` は、日本時間 0:00 に日付が変わると当日分のキューを作成する。
@@ -50,6 +52,9 @@ flowchart TD
 
 ユーザーが新しくフォローしたアーティストについては、1 時間間隔の `followed-artists-sync` がフォローを取り込んだあとで、後続のジョブがリリースを取得する。
 そのため、すでにフォローしているアーティストより、リリースが playlist に追加されるまでに時間がかかる。
+
+`user-release-spam-check` は、スパム判定を有効にしたユーザーの新着リリースを判定して結果を記録する。
+現在は判定結果を記録するだけで、`user-new-release-events-sync` と playlist への追加は判定を待たない。
 
 ## 補足
 

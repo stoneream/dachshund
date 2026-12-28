@@ -18,6 +18,7 @@
 | [user_new_release_event](user_new_release_event.md) | 15 | ユーザー別新着リリース履歴 | BASE TABLE |
 | [user_new_release_notification_delivery_queue](user_new_release_notification_delivery_queue.md) | 22 | ユーザー別新着リリース通知配信キュー | BASE TABLE |
 | [user_playlist_setting](user_playlist_setting.md) | 15 | ユーザープレイリスト設定 | BASE TABLE |
+| [user_release_spam_check](user_release_spam_check.md) | 27 | ユーザー別新着リリースのスパム判定 | BASE TABLE |
 | [user_session_token](user_session_token.md) | 15 | ユーザーセッション | BASE TABLE |
 | [user_spam_check_setting](user_spam_check_setting.md) | 16 | ユーザー別スパム判定設定 | BASE TABLE |
 | [user_spotify_auth](user_spotify_auth.md) | 11 | Spotify認証識別子 | BASE TABLE |
@@ -40,6 +41,8 @@ erDiagram
 "user_new_release_notification_delivery_queue" }o--|| "user_new_release_event" : ""
 "user_new_release_notification_delivery_queue" }o--|| "user_playlist_setting" : ""
 "user_playlist_setting" }o--|| "user" : ""
+"user_release_spam_check" }o--|| "artist_release" : ""
+"user_release_spam_check" }o--|| "user" : ""
 "user_session_token" }o--|| "user" : ""
 "user_spam_check_setting" |o--|| "user" : ""
 "user_spotify_auth" |o--|| "user" : ""
@@ -342,6 +345,35 @@ erDiagram
   varchar_255_ spotify_playlist_uri "SpotifyプレイリストURI"
   varchar_512_ playlist_name "プレイリスト名"
   bigint enabled "有効フラグ(0=無効、1=有効)"
+  datetime created_at "作成日時"
+  datetime updated_at "更新日時"
+  datetime deleted_at "削除日時"
+  varchar_255_ created_user "作成者"
+  varchar_255_ updated_user "更新者"
+  varchar_255_ deleted_user "削除者"
+  bigint deleted "論理削除フラグ(0=有効、1=無効)"
+  bigint lock_version "楽観ロックバージョン"
+}
+"user_release_spam_check" {
+  bigint_unsigned id PK ""
+  bigint_unsigned user_id FK "ユーザーID"
+  bigint_unsigned artist_release_id FK "アーティストリリースID"
+  varchar_255_ status "キュー状態(SCHEDULED, PROCESSING, SUCCEEDED, FAILED, BLOCKED, SKIPPED)"
+  varchar_255_ verdict "判定(SPAM, NOT_SPAM, UNKNOWN)。判定していない場合はNULL"
+  varchar_255_ short_reason "一覧用の短い理由"
+  text detail_reason "詳細な理由"
+  varchar_255_ model_code "判定に使ったClaudeモデルID"
+  int input_tokens "判定の入力トークン数"
+  int output_tokens "判定の出力トークン数"
+  datetime judged_at "判定日時"
+  datetime next_attempt_at "次回試行日時"
+  int attempt_count "試行回数"
+  datetime last_failed_at "最終失敗日時"
+  varchar_255_ last_error_type "最終エラー種別"
+  varchar_255_ lock_token "処理ロックトークン"
+  datetime locked_until "処理ロック期限"
+  datetime last_attempted_at "最終試行日時"
+  datetime completed_at "処理完了日時"
   datetime created_at "作成日時"
   datetime updated_at "更新日時"
   datetime deleted_at "削除日時"

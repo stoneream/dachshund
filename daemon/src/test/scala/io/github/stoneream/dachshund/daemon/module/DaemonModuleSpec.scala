@@ -2,7 +2,7 @@ package io.github.stoneream.dachshund.daemon.module
 
 import com.google.inject.{Guice, Injector}
 import io.github.stoneream.dachshund.daemon.DaemonMain
-import io.github.stoneream.dachshund.daemon.config.{ArtistReleaseSyncQueueJobConfig, ArtistReleasesSyncJobConfig, DaemonConfig, DaemonExecutorConfig, DaemonExecutorsConfig, DaemonJobsConfig, FollowedArtistsSyncJobConfig, FollowedArtistsSyncQueueJobConfig, JobName, JobRetryPolicy, JobSchedule, JobSetting, SpotifyAccessTokenRefreshJobConfig, UserNewReleaseEventsSyncJobConfig, UserNewReleaseNotificationDeliveryQueueJobConfig}
+import io.github.stoneream.dachshund.daemon.config.{ArtistReleaseSyncQueueJobConfig, ArtistReleasesSyncJobConfig, DaemonConfig, DaemonExecutorConfig, DaemonExecutorsConfig, DaemonJobsConfig, FollowedArtistsSyncJobConfig, FollowedArtistsSyncQueueJobConfig, JobName, JobRetryPolicy, JobSchedule, JobSetting, SpotifyAccessTokenRefreshJobConfig, UserNewReleaseEventsSyncJobConfig, UserNewReleaseNotificationDeliveryQueueJobConfig, UserReleaseSpamCheckJobConfig}
 import io.github.stoneream.dachshund.daemon.job.JobScheduler
 import io.github.stoneream.dachshund.lib.executor.Executors.DefaultExecutor
 import io.github.stoneream.dachshund.test.lib.config.TestApplicationConfig
@@ -104,6 +104,11 @@ class DaemonModuleSpec extends AnyFeatureSpec {
         ),
         userNewReleaseNotificationDeliveryQueue = UserNewReleaseNotificationDeliveryQueueJobConfig(
           setting = jobSetting("user-new-release-notification-delivery-queue"),
+          batchSize = 1,
+          processingLease = 1.minute
+        ),
+        userReleaseSpamCheck = UserReleaseSpamCheckJobConfig(
+          setting = jobSetting("user-release-spam-check"),
           batchSize = 1,
           processingLease = 1.minute
         )

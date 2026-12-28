@@ -3,6 +3,8 @@ package io.github.stoneream.dachshund.service.claude
 import com.sun.net.httpserver.HttpServer
 import io.github.stoneream.dachshund.lib.executor.Executors.IoDispatcher
 import io.github.stoneream.dachshund.logging.TraceLogger.LoggingContext
+import io.github.stoneream.dachshund.model.SpamCheckVerdict
+import io.github.stoneream.dachshund.service.claude.model.SpamCheckInput
 import io.github.stoneream.dachshund.test.lib.config.TestApplicationConfig
 import org.scalatest.concurrent.ScalaFutures
 import org.scalatest.featurespec.AnyFeatureSpec
@@ -21,6 +23,38 @@ class ClaudeApiClientSpec extends AnyFeatureSpec with ScalaFutures {
   private val modelPath = "/v1/models/claude-opus-5-6"
   private val modelBody =
     """{"type":"model","id":"claude-opus-5-6","display_name":"Claude Opus 5.6","created_at":"2026-01-01T00:00:00Z"}"""
+
+  private val messagesPath = "/v1/messages"
+
+  private val spamCheckInput = SpamCheckInput(
+    followedArtistName = "Followed Artist",
+    release = SpamCheckInput.Release("New Release", "SINGLE", "2026-12-27", Some("Label"), None, Seq("Followed Artist", "Unknown Producer")),
+    tracks = Seq(SpamCheckInput.Track(1, 1, "New Track", Seq("Unknown Producer"))),
+    pastReleases = Seq(SpamCheckInput.Release("Old Release", "ALBUM", "2025-01-01", Some("Label"), None, Seq("Followed Artist")))
+  )
+
+  private def outputText(verdict: String): String =
+    io.circe.Json
+      .obj(
+        "verdict" -> io.circe.Json.fromString(verdict),
+        "short_reason" -> io.circe.Json.fromString(" 名義が過去と異なる "),
+        "detail_reason" -> io.circe.Json.fromString("過去のリリースにない名義が含まれる")
+      )
+      .noSpaces
+
+  private def messageBody(stopReason: String, text: String): String =
+    io.circe.Json
+      .obj(
+        "id" -> io.circe.Json.fromString("msg_test"),
+        "type" -> io.circe.Json.fromString("message"),
+        "role" -> io.circe.Json.fromString("assistant"),
+        "model" -> io.circe.Json.fromString("claude-opus-5-6"),
+        "content" -> io.circe.Json.arr(io.circe.Json.obj("type" -> io.circe.Json.fromString("text"), "text" -> io.circe.Json.fromString(text))),
+        "stop_reason" -> io.circe.Json.fromString(stopReason),
+        "stop_sequence" -> io.circe.Json.Null,
+        "usage" -> io.circe.Json.obj("input_tokens" -> io.circe.Json.fromInt(1200), "output_tokens" -> io.circe.Json.fromInt(300))
+      )
+      .noSpaces
 
   private def errorBody(errorType: String): String =
     s"""{"type":"error","error":{"type":"$errorType","message":"test"}}"""
@@ -63,6 +97,47 @@ class ClaudeApiClientSpec extends AnyFeatureSpec with ScalaFutures {
       }
     }
 
+    Scenario("スパム判定では、構造化出力を指定して送り、判定と理由とトークン数を返す") {
+      withServer(Map(messagesPath -> (200 -> messageBody("end_turn", outputText("SPAM"))))) { (client, requests) =>
+        val judgement = client.judgeSpam("sk-ant-valid", "claude-opus-5-6", spamCheckInput).futureValue
+
+        assert(judgement.verdict == SpamCheckVerdict.Spam)
+        assert(judgement.shortReason == "名義が過去と異なる")
+        assert(judgement.detailReason == "過去のリリースにない名義が含まれる")
+        assert(judgement.modelCode == "claude-opus-5-6")
+        assert(judgement.inputTokens == 1200L)
+        assert(judgement.outputTokens == 300L)
+
+        val body = io.circe.parser.parse(requests.asScala.head.body).toOption.get
+        val cursor = body.hcursor
+        assert(cursor.get[String]("model").contains("claude-opus-5-6"))
+        assert(body.noSpaces.contains("\"system\""))
+        assert(cursor.downField("output_config").get[String]("effort").contains("medium"))
+        val schema = cursor.downField("output_config").downField("format").downField("schema")
+        assert(schema.downField("properties").downField("verdict").get[List[String]]("enum").contains(List("SPAM", "NOT_SPAM", "UNKNOWN")))
+        assert(schema.get[Boolean]("additionalProperties").contains(false))
+        assert(requests.asScala.head.body.contains("Unknown Producer"))
+      }
+    }
+
+    Scenario("拒否、形式違反、途中終了、解釈できない出力を区別する") {
+      val cases = Seq(
+        messageBody("refusal", outputText("SPAM")) -> ClaudeApiClientException.Refused,
+        messageBody("schema_enforcement_failed", outputText("SPAM")) -> ClaudeApiClientException.SchemaEnforcementFailed,
+        messageBody("max_tokens", outputText("SPAM")) -> ClaudeApiClientException.IncompleteOutput("max_tokens")
+      )
+      cases.foreach { case (body, expected) =>
+        withServer(Map(messagesPath -> (200 -> body))) { (client, _) =>
+          assert(client.judgeSpam("sk-ant-valid", "claude-opus-5-6", spamCheckInput).failed.futureValue == expected)
+        }
+      }
+      Seq("not json", outputText("MAYBE")).foreach { text =>
+        withServer(Map(messagesPath -> (200 -> messageBody("end_turn", text)))) { (client, _) =>
+          assert(client.judgeSpam("sk-ant-valid", "claude-opus-5-6", spamCheckInput).failed.futureValue.isInstanceOf[ClaudeApiClientException.InvalidOutput])
+        }
+      }
+    }
+
     Scenario("接続できない場合は、接続できなかったとして失敗する") {
       val closedPort = {
         val socket = new ServerSocket(0)
@@ -76,7 +151,7 @@ class ClaudeApiClientSpec extends AnyFeatureSpec with ScalaFutures {
   }
 
   // SDK のバージョンによって、API キーは X-Api-Key か Authorization: Bearer のどちらかで送られる
-  private case class CapturedRequest(path: String, credential: Option[String], anthropicVersion: Option[String])
+  private case class CapturedRequest(path: String, credential: Option[String], anthropicVersion: Option[String], body: String)
 
   private def configWithBaseUrl(baseUrl: String) = {
     val base = TestApplicationConfig()
@@ -94,7 +169,8 @@ class ClaudeApiClientSpec extends AnyFeatureSpec with ScalaFutures {
         val path = exchange.getRequestURI.getPath
         val headers = exchange.getRequestHeaders
         val credential = Option(headers.getFirst("x-api-key")).orElse(Option(headers.getFirst("authorization")).map(_.stripPrefix("Bearer ")))
-        requests.add(CapturedRequest(path, credential, Option(headers.getFirst("anthropic-version"))))
+        val requestBody = new String(exchange.getRequestBody.readAllBytes(), StandardCharsets.UTF_8)
+        requests.add(CapturedRequest(path, credential, Option(headers.getFirst("anthropic-version")), requestBody))
         val (status, body) = responses.getOrElse(path, 404 -> errorBody("not_found_error"))
         val bytes = body.getBytes(StandardCharsets.UTF_8)
         exchange.getResponseHeaders.add("Content-Type", "application/json")
