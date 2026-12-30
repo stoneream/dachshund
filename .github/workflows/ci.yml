@@ -83,10 +83,17 @@ jobs:
         with:
           install_args: java sbt
 
+      - name: Cache sbt and coursier
+        uses: coursier/cache-action@ee0650f98295f27a505e4bfd284c9bfaa913a465 # v9.0.1
+        with:
+          ignoreJob: true
+          ignoreMatrix: true
+
       - name: Check Scala formatting
-        run: sbt scalafmtCheckAll
+        run: sbt scalafmtCheckAll scalafmtSbtCheck
 
       - name: Check Scalafix rules
+        if: ${{ !cancelled() }}
         run: sbt "scalafixAll --check"
 
       - name: Compile backend
@@ -124,6 +131,12 @@ jobs:
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           install_args: java sbt
+
+      - name: Cache sbt and coursier
+        uses: coursier/cache-action@ee0650f98295f27a505e4bfd284c9bfaa913a465 # v9.0.1
+        with:
+          ignoreJob: true
+          ignoreMatrix: true
 
       - name: Configure Docker file ownership
         if: ${{ matrix.requires_db }}
