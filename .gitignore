@@ -8,7 +8,6 @@ target
 /.bsp
 /.idea
 /.idea_modules
-/.coursier
 /.classpath
 /.project
 /.settings
@@ -20,7 +19,6 @@ node_modules
 iskw-boiler-backend/
 .sbt
 .ivy2
-.codex
 .bloop
 .metals
 metals.sbt

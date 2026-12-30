@@ -3,7 +3,7 @@
 # Markdown だけを確認する(Twirl テンプレートなどの HTML は対象外)
 extensions = ["md"]
 
-# 対象外にするパス(正規表現)。.gitignore の対象と隠しディレクトリ(.agents など)は lychee の既定で除外される
+# 対象外にするパス(正規表現)。.gitignore の対象と隠しディレクトリは lychee の既定で除外される
 # tbls の生成物は確認しない
 exclude_path = ["tbls/schema"]
 

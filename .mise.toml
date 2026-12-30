@@ -20,32 +20,6 @@ run = "mise tasks ls"
 description = "開発ツールを mise の定義に従ってインストール"
 run = "mise install"
 
-[tasks.metals-mcp-install]
-description = "Metals MCP サーバーを Coursier 経由でインストール"
-run = '''
-#!/usr/bin/env bash
-set -euo pipefail
-
-mkdir -p "${MISE_PROJECT_ROOT}/.coursier/bin"
-PATH="${MISE_PROJECT_ROOT}/.coursier/bin:${PATH}" cs install --install-dir "${MISE_PROJECT_ROOT}/.coursier/bin" metals-mcp
-'''
-
-[tasks.gen-codex-config]
-description = "Codex のプロジェクトローカル設定を生成"
-run = 'bash "${MISE_PROJECT_ROOT}/scripts/codex-mcp.sh" config "${MISE_PROJECT_ROOT}"'
-
-[tasks.metals-mcp-start]
-description = "Codex 用のプロジェクトローカル Metals MCP サーバーを起動"
-run = 'bash "${MISE_PROJECT_ROOT}/scripts/codex-mcp.sh" start "${MISE_PROJECT_ROOT}"'
-
-[tasks.metals-mcp-stop]
-description = "プロジェクトローカル Metals MCP サーバーを停止"
-run = 'bash "${MISE_PROJECT_ROOT}/scripts/codex-mcp.sh" stop "${MISE_PROJECT_ROOT}"'
-
-[tasks.metals-mcp-status]
-description = "プロジェクトローカル Metals MCP サーバーの状態を表示"
-run = 'bash "${MISE_PROJECT_ROOT}/scripts/codex-mcp.sh" status "${MISE_PROJECT_ROOT}"'
-
 [tasks.toolchain-check]
 description = "開発ツールと必須ホストツールのバージョンを確認"
 run = '''
@@ -80,8 +54,6 @@ else
   exit 1
 fi
 test -f "${MISE_PROJECT_ROOT}/db/flyway.conf" || cp "${MISE_PROJECT_ROOT}/db/flyway.sample.conf" "${MISE_PROJECT_ROOT}/db/flyway.conf"
-mise run --skip-tools metals-mcp-install
-mise run --skip-tools gen-codex-config
 mise run --skip-tools front-install
 mise run --skip-tools doc-install
 mise run --skip-tools flyway-dev
