@@ -201,11 +201,11 @@ run = "lychee --config doc-lint/lychee.toml --no-progress ."
 
 [tasks.sbt-format]
 description = "Scala / sbt / Twirl などの整形と scalafix を実行"
-run = "sbt scalafixAll scalafmtAll"
+run = "sbt scalafixAll scalafmtAll scalafmtSbt"
 
 [tasks.sbt-format-check]
 description = "Scala / sbt / Twirl などの整形と scalafix のチェック"
-run = 'sbt scalafmtCheckAll "scalafixAll --check"'
+run = 'sbt scalafmtCheckAll scalafmtSbtCheck "scalafixAll --check"'
 
 [tasks.front-watch]
 description = "フロントエンドの Sass と TypeScript を監視"
