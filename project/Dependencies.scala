@@ -125,14 +125,14 @@ object Dependencies {
   )
 
   lazy val mysqlConnector: Seq[ModuleID] = Seq(
-    "com.mysql" % "mysql-connector-j" % "9.6.0"
+    "com.mysql" % "mysql-connector-j" % "26.10.0"
   )
 
   lazy val pureconfig: Seq[ModuleID] = Seq(
     "com.github.pureconfig" %% "pureconfig-core" % "0.17.12"
   )
 
-  lazy val zioVersion = "2.1.27"
+  lazy val zioVersion = "2.1.28"
   lazy val zio: Seq[ModuleID] = Seq(
     "dev.zio" %% "zio" % zioVersion
   )
