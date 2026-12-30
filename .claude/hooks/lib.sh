@@ -18,10 +18,10 @@ target_markdown() {
   local file="$1" rel
   [[ "$file" == *.md ]] || return 0
   rel="${file#"$CLAUDE_PROJECT_DIR"/}"
-  # プロジェクト外のファイル、依存パッケージ、ビルド生成物、取り込んだスキル、tbls の生成物は対象外
+  # プロジェクト外のファイル、依存パッケージ、ビルド生成物、tbls の生成物は対象外
   [[ "$rel" == /* ]] && return 0
   case "$rel" in
-    node_modules/* | */node_modules/* | target/* | */target/* | .agents/* | tbls/schema/*) return 0 ;;
+    node_modules/* | */node_modules/* | target/* | */target/* | tbls/schema/*) return 0 ;;
   esac
   printf '%s' "$rel"
 }

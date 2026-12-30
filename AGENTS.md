@@ -23,9 +23,3 @@ daemon で実行されるジョブの概要や実行方式を格納する。
 ### web
 
 server で公開される Web endpoint の概要を格納する。
-
-## MCPについて
-
-### Metals MCP について
-
-Metals MCP が利用可能な場合は、`compile_file`、`compile_module`、`compile_full` などによる diagnostics 確認を `sbt` コマンドよりも優先する。
